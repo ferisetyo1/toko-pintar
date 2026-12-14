@@ -1,6 +1,6 @@
 # 11 — Verifikasi (pure calc, DB seams, sale-flow smoke, seed reconciliation)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 03, 05, 06, 07, 08
 **Files owned:** `tests/**`
 
