@@ -4,6 +4,7 @@
 //   node db/setup.mjs             # create/reconcile schema (idempotent)
 //   node db/setup.mjs --seed      # schema, then reseed the demo dataset
 //   node db/setup.mjs --verify    # reconciliation + dataset assertions
+//   node db/setup.mjs --reset     # empty every table except app_settings
 //
 // Reads .env.local with a tiny parser (no dotenv dependency). Exit code 1 on
 // any failure. No migration framework: schema.sql is written with `if not
@@ -17,6 +18,30 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const args = new Set(process.argv.slice(2))
 const wantSeed = args.has('--seed')
 const wantVerify = args.has('--verify')
+const wantReset = args.has('--reset')
+
+/**
+ * Delete-only reset: the shop row (and its PIN) survives, so the owner can drop
+ * the demo dataset without re-running /setup. Child tables first, one statement
+ * per table so a failure names the table that blocked it.
+ */
+async function reset(sql) {
+  const order = [
+    'kasbon_payments',
+    'kasbons',
+    'kas_entries',
+    'kas_closures',
+    'stock_movements',
+    'sale_lines',
+    'sales',
+    'doc_counters',
+    'products',
+    'categories',
+    'pelanggan',
+  ]
+  for (const t of order) await sql.query(`delete from ${t}`)
+  console.log(`Reset: ${order.length} tabel dikosongkan, app_settings dipertahankan.`)
+}
 
 /** Parse KEY=value lines; ignores comments/blanks; strips one pair of quotes. */
 function parseEnv(text) {
@@ -343,6 +368,12 @@ async function main() {
   if (wantVerify) {
     const ok = await verify(sql)
     if (!ok) process.exit(1)
+    return
+  }
+
+  if (wantReset) {
+    await runFile(sql, 'schema.sql', { atomic: false })
+    await reset(sql)
     return
   }
 

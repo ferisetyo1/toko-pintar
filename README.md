@@ -47,6 +47,7 @@ Buka `http://localhost:3000` → `/setup` untuk membuat toko dan PIN pertama.
 | `npm run db:setup` | Terapkan `db/schema.sql` (idempoten). |
 | `npm run db:seed` | Isi ulang data contoh (tidak menyentuh baris `app_settings`). |
 | `npm run db:verify` | Cek rekonsiliasi stok, kas, dan penomoran struk. |
+| `npm run db:reset` | Kosongkan semua tabel kecuali `app_settings` (toko + PIN tetap). Pakai sebelum toko dipakai sungguhan. |
 
 ## Struktur
 

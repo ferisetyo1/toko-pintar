@@ -10,7 +10,8 @@
     "test": "node --test",
     "db:setup": "node db/setup.mjs",
     "db:seed": "node db/setup.mjs --seed",
-    "db:verify": "node db/setup.mjs --verify"
+    "db:verify": "node db/setup.mjs --verify",
+    "db:reset": "node db/setup.mjs --reset"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.2",
