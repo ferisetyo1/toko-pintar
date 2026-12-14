@@ -1,0 +1,25 @@
+import type { Metadata } from "next";
+import { businessDate, formatTanggal } from "@/lib/date";
+import { listProducts } from "@/lib/products";
+import { KulakanForm } from "./kulakan-form";
+
+export const metadata: Metadata = { title: "Kulakan" };
+
+export default async function KulakanPage() {
+  // Warung-scale catalog: one read, the picker filters in the browser.
+  const { rows } = await listProducts({ limit: 500, offset: 0 });
+
+  return (
+    <KulakanForm
+      today={formatTanggal(businessDate())}
+      products={rows.map((p) => ({
+        id: p.id,
+        nama: p.nama,
+        sku: p.sku,
+        satuan: p.satuan,
+        stok: p.stok,
+        hargaModal: p.hargaModal,
+      }))}
+    />
+  );
+}

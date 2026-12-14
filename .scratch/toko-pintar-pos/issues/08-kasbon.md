@@ -1,6 +1,6 @@
 # 08 — Kasbon (daftar, pelanggan, detail, bayar, hapuskan)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/kasbon/page.tsx`, `src/app/(app)/kasbon/loading.tsx`, `src/app/(app)/kasbon/[id]/page.tsx`, `src/app/(app)/kasbon/[id]/loading.tsx`, `src/app/(app)/kasbon/_components/**`, `src/lib/kasbon.ts`, `src/app/actions/kasbon.ts`
 
@@ -75,3 +75,58 @@ No debt is remembered; every rupiah owed is a named row with an age, a payment h
 - Overpayment (`nominal > sisa`) is rejected with `SISA_KURANG`; never clamped.
 - Payment posts `kas masuk` `kasbon_pelunasan` in the same batch.
 - Write-off posts no kas row; status `dihapuskan`; appears as its own Laporan line.
+
+## Implementation notes — 2026-12-14
+
+Built: `src/lib/kasbon.ts`, `src/app/actions/kasbon.ts`, `src/app/(app)/kasbon/**`
+(`page.tsx`, `[id]/page.tsx`, `loading.tsx` ×2, `_components/*`).
+
+Decisions, in the order they matter:
+
+- **Flat list, not per-pelanggan groups.** The lead's brief for this pass asks for
+  a dense table (PELANGGAN · TELEPON · NOMINAL · SISA · UMUR · JATUH TEMPO ·
+  STATUS · AKSI) with status chips and 50/page; the group-header variant in
+  `design.md` §6.13 is not rendered. `UMUR` is kept and coloured (>30 warning,
+  >60 danger) so acceptance criterion 1 still holds per row. Re-grouping later is
+  a render change only — `outstandingByPelanggan()` already returns the group
+  totals.
+- **Tabs:** `Kasbon` / `Pelanggan` as navigations (`?tab=pelanggan`), not local
+  state, so reload and back keep the tab. The Pelanggan tab reads `listMembers`
+  (spend/visit totals) and merges `outstandingByPelanggan()` by id; its
+  `[Lihat kasbon]` is `/kasbon?pelanggan=<id>`, no separate route. `Kelola member`
+  links to `/member`.
+- **Summary cards** are sums over `outstandingByPelanggan()` rows (total sisa,
+  active count, kasbons due in the next 7 business days) — one SQL aggregate, so
+  the header, the cards and the dashboard read the same number.
+- **`payKasbon`** is one `runBatch`, 4 statements: closure assert
+  (`SUDAH_DITUTUP`), guarded decrement
+  (`where status='aktif' and sisa >= $n`, status flipped in SQL, 0 rows →
+  `SISA_KURANG` via `tp_assert`), kas `masuk` `kasbon_pelunasan`, payment row.
+  The branch-on-result problem is solved with a data-modifying CTE
+  (`chk as (select count(*) …)`) that both returns the updated row
+  (`row_to_json`) and raises when nothing matched. `tanggal` is always
+  `businessDate()`; no user-picked date.
+- **Replay** is the payment unique key: `payKasbon` action catches
+  `23505 kasbon_payments_idempotency_key_key`, re-reads by key and returns
+  `ok: true` with the original payment. The client keeps one key for retries of
+  the same submit and clears it on success.
+- **Write-off** is `status='dihapuskan'` + reason appended to `keterangan`, one
+  statement, no kas and no stock. Enabled for any `aktif` kasbon regardless of
+  payments (architecture §9.1 only blocks voiding a paid sale, not write-off).
+  UI needs reason ≥8 and the formatted sisa typed back (accepted with or without
+  `Rp `, parsed through `parseRupiah`).
+- **No toast:** `ToastProvider` is not mounted in `(app)/layout.tsx` yet, so
+  `useToast()` would throw. Success uses inline `role="status"` inside the
+  payment modal/panel; errors are `role="alert"`.
+- Manual kasbon shows the "no cash moves" copy and posts no kas row; `+ baru`
+  calls ticket 01's `addCustomer` and selects the created member in place.
+- Age/format/empty/skeleton states: `loading.tsx` for both routes matches the
+  rendered geometry; the table, history and Pelanggan tab each have an
+  `EmptyState`; reads are request-time and fresh, no optimistic row insert.
+
+Verification: `npx tsc --noEmit` reports **no errors in ticket-08 files**; the
+tree-wide run still fails on other tickets in flight (`(app)/layout.tsx`,
+`pengaturan`, `kasir`, `kas`). `npx eslint` on the owned paths: clean. Read SQL
+(list, outstanding, detail + payments) and `EXPLAIN` of the payment CTE were run
+against the seeded database; the write was not executed (shared tree, no
+build/dev per instructions). `npm run build` is left to the integration pass.

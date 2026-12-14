@@ -1,4 +1,4 @@
-// lib/pelanggan — the customer directory. A "member" is not a second entity:
+﻿// lib/pelanggan â€” the customer directory. A "member" is not a second entity:
 // it is a pelanggan, linked to sales through `sales.pelanggan_id`. Nothing here
 // reads kasbons; those belong to lib/kasbon.
 import { randomUUID } from 'node:crypto'
@@ -18,6 +18,8 @@ export interface MemberRow extends PelangganRow {
   totalBelanja: string
   /** Number of finished sales carrying this pelanggan. */
   kunjungan: number
+  /** Last finished sale, ISO â€” `null` when the member never bought anything. */
+  terakhir: string | null
 }
 
 export interface MemberFilter {
@@ -43,6 +45,7 @@ interface PelangganDbRow {
   created_at: string | Date
   total_belanja?: string | number | null
   kunjungan?: number
+  terakhir?: string | Date | null
 }
 
 const iso = (v: string | Date): string => (v instanceof Date ? v.toISOString() : String(v ?? ''))
@@ -63,12 +66,15 @@ function toMember(r: PelangganDbRow): MemberRow {
     ...toPelanggan(r),
     totalBelanja: String(r.total_belanja ?? '0'),
     kunjungan: Number(r.kunjungan ?? 0),
+    terakhir: r.terakhir ? iso(r.terakhir) : null,
   }
 }
 
 /** Purchase history: finished sales only, linked by `sales.pelanggan_id`. */
 const STATS_LATERAL = `left join lateral (
-    select coalesce(sum(sa.total), 0)::bigint as total_belanja, count(*)::int as kunjungan
+    select coalesce(sum(sa.total), 0)::bigint as total_belanja,
+           count(*)::int as kunjungan,
+           max(sa.created_at) as terakhir
       from sales sa
      where sa.pelanggan_id = p.id and sa.status = 'selesai'
   ) st on true`
@@ -103,7 +109,8 @@ export async function searchMembers(q: string, limit = 20): Promise<MemberRow[]>
   const rows = (await sql.query(
     `select p.id, p.nama, p.telepon, p.catatan, p.arsip, p.created_at,
             coalesce(st.total_belanja, 0)::bigint as total_belanja,
-            coalesce(st.kunjungan, 0)::int as kunjungan
+            coalesce(st.kunjungan, 0)::int as kunjungan,
+            st.terakhir
        from pelanggan p
        ${STATS_LATERAL}
       where p.arsip = false and (p.nama ilike $1 or p.telepon ilike $1)
@@ -129,6 +136,7 @@ export async function listMembers(
     `select p.id, p.nama, p.telepon, p.catatan, p.arsip, p.created_at,
             coalesce(st.total_belanja, 0)::bigint as total_belanja,
             coalesce(st.kunjungan, 0)::int as kunjungan,
+            st.terakhir,
             count(*) over() as total
        from pelanggan p
        ${STATS_LATERAL}
@@ -144,7 +152,8 @@ export async function getMember(id: string): Promise<MemberRow | null> {
   const rows = (await sql.query(
     `select p.id, p.nama, p.telepon, p.catatan, p.arsip, p.created_at,
             coalesce(st.total_belanja, 0)::bigint as total_belanja,
-            coalesce(st.kunjungan, 0)::int as kunjungan
+            coalesce(st.kunjungan, 0)::int as kunjungan,
+            st.terakhir
        from pelanggan p
        ${STATS_LATERAL}
       where p.id = $1`,

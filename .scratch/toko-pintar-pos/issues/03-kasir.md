@@ -1,6 +1,6 @@
 ﻿# 03 â€” Kasir (register)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(kasir)/layout.tsx`, `src/app/(kasir)/kasir/page.tsx`, `src/app/(kasir)/kasir/loading.tsx`, `src/app/(kasir)/kasir/_components/**`, `src/lib/sales-checkout.ts`, `src/app/actions/sales-checkout.ts`
 
@@ -87,3 +87,49 @@ A cashier can take a full sale at counter speed: search or scan, add to cart, di
 - No `LEAST` clamp on kasbon DP: `dibayar > total` ? `BAYAR_KURANG`.
 - `computeSaleTotals` rejects diskon > subtotal (no clamp). Add `getSaleByKey(idempotencyKey)`.
 - Sale prefix `TP-YYYYMMDD-NNNN`; low-stock tile badge is in AC.
+
+---
+## Implementation notes (2026-12-14)
+
+**Files added**
+
+- `src/app/(kasir)/layout.tsx` — `await requireSession()` first, 44px header (shop name · `Kasir:` · date · kas balance · `Keluar`), grid `minmax(0,1fr) 340px` via `--cart-w`, `ToastProvider`, `<1024px` notice.
+- `src/app/(kasir)/kasir/page.tsx` — one `readBatch` (settings without `pin_hash`, active products ≤800, categories) → plain payload.
+- `src/app/(kasir)/kasir/loading.tsx` — 12 tile skeletons only.
+- `src/app/(kasir)/kasir/_components/` — `cart.ts` (reducer + `hitungTotals`, no JSX), `register.tsx`, `cart-panel.tsx`, `payment-sheet.tsx`, `modals.tsx` (diskon + cheatsheet), `member-picker.tsx`, `receipt-panel.tsx`, `logout-button.tsx`.
+- `src/lib/sales-checkout.ts`, `src/lib/receipt.ts`, `src/app/actions/sales-checkout.ts`, `src/components/receipt/receipt-actions.tsx`.
+
+**Batch (one `runBatch`, 7 statements)**
+
+1. S1 CTE `v→p→t→d→tax→tot→c` + `insert into sales` (prices/tax/total/`no_struk`/`kasir` all in SQL).
+2. S2 `insert into sale_lines … returning *` (frozen `harga_modal`).
+3. S3 guarded `update products … returning p.id, p.stok, v.qty, v.ord` + movements joined on `ord`.
+4. S4 `tp_assert(movements = n, 'STOK_KURANG')`.
+5. S5 `tp_assert(lines = n and totals match, 'TOTAL_BERUBAH')`.
+6. S6 kas `masuk`: tunai → `total`, kasbon → `dibayar`, others → no row (amendment §9.1).
+7. S7 `kasbons` only for kasbon with `total > dibayar`.
+
+No `LEAST` clamp: `dibayar > total` on kasbon hits `sales_dibayar_check` → `BAYAR_KURANG`. Duplicate `produkId` rejected before SQL. `23505` on `sales_idempotency_key_key` re-reads via `getSaleByKey` and returns the committed sale.
+
+**Member / WA / Bluetooth**
+
+- Member: optional picker in the cart, `cariMember` (server action → `searchMembers`) typeahead, `+ Tambah member baru` → `addCustomer`; required for kasbon, sent as `pelangganId`.
+- WA: `receiptText` (plain text, 32/48 cols) → `waHref` (`normalizePhone` → `628…`); link when the member has a number, disabled button + hint otherwise.
+- Bluetooth: Web Bluetooth, service `0x18f0` / characteristic `0x2af1`, `buildEscPos` split into ≤100-byte `writeValue` chunks; Indonesian errors for cancel/unsupported/disconnect, GATT closed on sheet unmount.
+
+**Deviations**
+
+- Shortcut cheatsheet uses `Modal size={400}`: `components/ui/modal` offers no 320px width and is not owned by this ticket (note for 12).
+- Kas `kategori` is `'penjualan'` for both methods (schema allows any 1–40 chars; `ref_type` carries the semantics).
+- Receipt panel focuses the search field after success (AC 11); `F8` also starts the new sale.
+
+**Verification**
+
+- `npx tsc --noEmit` clean, `npm run lint` clean.
+- Throwaway root `.mjs` ran the 7 statements on the real schema for `tunai`, `qris`, and `kasbon` (DP 0), asserted post-conditions (1 line, 1 movement, `TP-<date>-%`, total, kas row only for tunai, kasbon row only for kasbon), then aborted the batch with `tp_assert(false,'ROLLBACK_TEST')`; snapshot before/after identical. Script deleted.
+
+**Ticket 06 imports**
+
+- `getSaleByKey`, `toReceiptSale`, `SaleResult`/`SaleRow`/`SaleLineRow` from `src/lib/sales-checkout.ts`.
+- `ReceiptSale`, `ReceiptSettings`, `receiptLines`/`receiptText`, `buildEscPos`, `waHref`, `METODE`/`METODE_LABEL` from `src/lib/receipt.ts`.
+- `ReceiptActions` from `src/components/receipt/receipt-actions.tsx` (default `panel`, `variant="compact"` for row actions).

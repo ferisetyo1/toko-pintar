@@ -13,6 +13,7 @@ const LABELS: Record<string, string> = {
   stok: "Stok",
   kas: "Kas",
   kasbon: "Kasbon",
+  member: "Member",
   laporan: "Laporan",
   pengaturan: "Pengaturan",
   kulakan: "Kulakan",

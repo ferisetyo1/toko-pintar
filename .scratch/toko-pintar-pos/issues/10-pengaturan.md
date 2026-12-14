@@ -1,6 +1,6 @@
 # 10 — Pengaturan
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/pengaturan/page.tsx`, `src/app/(app)/pengaturan/loading.tsx`, `src/app/(app)/pengaturan/_components/**`, `src/app/actions/settings.ts`
 
@@ -67,3 +67,71 @@ The owner can rename the shop, decide tax, write the struk footer, choose whethe
 
 - Pengaturan's Struk section adds `Lebar struk` segmented 58mm/80mm (default 80mm), persisted to `app_settings.struk_lebar`; the Bluetooth sheet reads it.
 - Drop the invalid `revalidatePath('/struk/[id]')` target.
+
+---
+
+## Implementation notes
+
+Tabs follow the delivery prompt (Toko / Akun / Struk / Data), not the earlier
+Toko / Struk & pajak / Stok / Akun split: the Toko tab holds profile, PPN,
+`Lebar struk`, footer and the `izinkan_stok_minus` switch, so one `saveSettings`
+call writes the whole row.
+
+Files:
+
+- `src/app/(app)/pengaturan/page.tsx` — `getSettings()` (one cached read),
+  `redirect('/setup')` when the row is missing, four counts in one query for the
+  Data tab, `metadata.title`.
+- `src/app/(app)/pengaturan/loading.tsx` — skeleton with the form geometry.
+- `src/app/(app)/pengaturan/_components/tabs.ts` — plain module (no `'use client'`)
+  with `TABS`, `TabId`, `isTab`: a client boundary would not expose the function
+  to the server page.
+- `src/app/(app)/pengaturan/_components/settings-view.tsx` — the four panels,
+  `role="switch"` rows (visible Aktif/Mati label, so colour is not the only
+  carrier), 58/80 segmented `role="radiogroup"`, PIN fieldset, logout, local
+  success toast.
+- `src/app/(app)/pengaturan/_components/struk-preview.tsx` — screen-only white
+  240px sheet (200px at 58mm), sample sale, PPN row only while the switch is on,
+  footer verbatim. No print CSS, no real sale id.
+- `src/app/actions/settings.ts` — `saveSettings` + `updatePin`.
+
+Tab state: the URL is the only source (`useSearchParams`); a tab click calls
+`router.replace('/pengaturan' | '/pengaturan?tab=…', { scroll: false })`, so
+`?tab=akun` from the user menu lands directly and a `router.refresh()` after save
+cannot reset the tab. No `setState` in an effect.
+
+`saveSettings` signature:
+
+```ts
+saveSettings(input: {
+  namaToko: string; alamat?: string; telepon?: string; kasirNama: string;
+  ppnAktif: boolean; ppnPersen?: number | string; strukFooter?: string;
+  strukLebar?: '58' | '80'; izinkanStokMinus: boolean;
+}): Promise<ActionResult<Settings>>
+```
+
+- `requireSession()` first; every text column trimmed, max length enforced;
+  `strukLebar` defaults to `'80'`; free-text columns accept empty.
+- PPN: off stores `0`; on parses 1–100 and rewrites the message to
+  `Persen PPN harus 1–100.` so the DB check never surfaces as SQLSTATE.
+- One row update via `settings.saveSettings` (`updated_at = now()`), then
+  `revalidatePath('/pengaturan' | '/' | '/kas' | '/member')` (architecture §9.3;
+  the `/struk/[id]` target stays dropped).
+
+`updatePin({pinLama, pinBaru, pinUlang})` delegates to 01's `changePin` (no crypto
+here), adds a per-IP throttle (`ubah-pin:` key, separate from login's window,
+5/5 min) and revalidates `/pengaturan`, `/`, `/kas`, `/masuk` on success.
+PIN shape, mismatch and `PIN_SALAH` messages come from `changePin`; the client
+focuses the first field named in `fieldErrors`.
+
+Save is per panel but writes the whole row: `Toko` uses the eight shop fields,
+`Akun` uses `kasirNama`; the button is disabled until that panel is dirty.
+Success shows a local `Toast` (`Pengaturan disimpan` / `PIN diubah`) because the
+`(app)` layout does not mount `ToastProvider` yet; it can move to `useToast()`
+once 01 adds the provider, without touching this page's logic.
+
+Checks: `npx tsc --noEmit` and `npm run lint` are clean for every file above;
+repo-wide they still report findings owned by other in-flight tickets
+(`(kasir)/kasir/_components/*`, `components/receipt/receipt-actions.tsx`,
+`actions/kasbon.ts`). `npm run build` was not run: shared tree, other tickets mid-write.
+

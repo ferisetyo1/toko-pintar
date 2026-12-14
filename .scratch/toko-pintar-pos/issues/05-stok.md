@@ -1,6 +1,6 @@
 # 05 â€” Stok (overview, Kulakan, Opname)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/stok/page.tsx`, `src/app/(app)/stok/loading.tsx`, `src/app/(app)/stok/kulakan/page.tsx`, `src/app/(app)/stok/kulakan/loading.tsx`, `src/app/(app)/stok/opname/page.tsx`, `src/app/(app)/stok/opname/loading.tsx`, `src/app/(app)/stok/_components/**`
 
@@ -62,3 +62,48 @@ Restock and count take one action each, and stok plus cash can never disagree af
 - Tailwind v4: the sticky footer is `sticky bottom-0` inside the page flow â€” do not use `fixed`, it will overlap the shell's scroll container.
 - 44px line height in these two forms is intentional (editable money inputs); read-only tables stay at 34px.
 - Focus after search-add must land on the new line's qty cell, not the next field, or the keyboard flow in design Â§6.10 breaks.
+
+## Implementation notes
+
+Built: `src/app/(app)/stok/page.tsx`, `loading.tsx`, `_components/stok-toast.tsx`,
+`kulakan/{page.tsx,loading.tsx,kulakan-form.tsx}`,
+`opname/{page.tsx,loading.tsx,opname-form.tsx}`.
+
+- **Low-stock queue filters `stok_minimum - stok > 0`** after `listLowStock(1000)`,
+  so the header count equals the rendered rows (AC2); products exactly at the
+  minimum stay out of the queue.
+- **Movements**: 12 rows (`listMovements`), per the brief. `listMovements` has no
+  `no_struk`, so the page does one small `sales` lookup for the visible sale refs
+  to render `Penjualan TP-…`; the fallback is `Penjualan`.
+- **`Lihat semua pergerakan` links to `/produk`** — the route map has no global
+  movement page; per-product ledgers live there. `Lihat semua produk ?` goes to
+  `/produk?lowStock=1` exactly as the ticket says.
+- **No `readBatch`**: the three reads are separate lib functions, each opening its
+  own query; the page runs them with `Promise.all` instead of adding a lib seam.
+- **Toast after redirect**: the shell has no `ToastProvider` yet and this ticket
+  may not edit it. Success pushes `/stok?kulakan=<total>` / `/stok?opname=<n>` and
+  the page renders a one-shot `Toast` (auto-dismiss + close). Swap the local
+  `StokToast` for `useToast()` once the lead mounts the provider.
+- **Kulakan**: product picker filters up to 500 active products in the browser
+  (warung scale; `ponytail:` raise the cap or add a server typeahead when the
+  catalog outgrows one read). `Enter` adds the top match and focuses/selects the
+  new line's qty via the ref callback. The idempotency key is created when the
+  confirm dialog first opens and reused on every retry; the footer total is a
+  preview only, the action/server computes the kas amount.
+- **Opname**: counts default to the current `stok`; empty means unmeasured. Only
+  rows with a non-zero local difference are submitted, sequentially, with the one
+  shared `alasan` as `keterangan`. A failed loop keeps the form and records the
+  rows already saved in a ref so a retry only re-sends the rest. Submit stays
+  disabled until `alasan` = 8 chars and at least one difference exists; the
+  reasons are written in the sticky bar (`Simpan menunggu: …`).
+- **`?produk=<id>`** pre-filters to that product (validated against the fetched
+  catalog) with a "Tampilkan semua" escape hatch, instead of pre-filling the
+  search box.
+- Loading files mirror both form widths (880px, 44px rows) and the overview
+  strips, so the skeleton does not shift the layout.
+- Checks: `npx tsc --noEmit` and `npx eslint "src/app/(app)/stok"` are clean for
+  these files. Repo-wide `tsc`/`lint` still fail in other tickets' files
+  (`pengaturan/_components/settings-view.tsx`, `produk/_components/money-input.tsx`,
+  `produk/_components/product-fields.tsx`, `produk/_components/produk-toolbar.tsx`,
+  `produk/_components/category-modal.tsx`, `(app)/page.tsx`, `actions/kasbon.ts`) —
+  not edited here. `npm run build`/`dev` not run (shared tree).

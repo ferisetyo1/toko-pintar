@@ -1,6 +1,6 @@
 ﻿# 13 â€” Member directory
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01, 06
 **Files owned:** `src/app/(app)/member/**` only. The sidebar nav item is added by the lead after 01 lands (do not edit the shell). No `src/lib/**`, no `src/app/actions/**` â€” reuse ticket 01's exports.
 
@@ -45,3 +45,23 @@ Stories 104, 105, 106 (member directory), plus the row-action filter into Transa
 ## Tests
 
 `npm run build`; manual: add â†’ edit â†’ archive â†’ restore â†’ filter transactions. No new test files (ticket 11 owns `tests/`).
+
+## Implementation notes
+
+Files (all under `src/app/(app)/member/`):
+
+- `page.tsx` — server page: `readSearch` → `listMembers`, 50/page; `PageHeader` ("N member aktif|diarsipkan"), `MemberToolbar`, `Card` with table + `MemberPagination`. Inline error card with `RetryButton` when the query throws.
+- `loading.tsx` + `_components/member-skeleton.tsx` — header, toolbar, 8 rows, pager (same geometry as the loaded page).
+- `_components/filters.ts` — URL state (`q`, `arsip`, `page`), `PAGE_SIZE = 50`, `memberHref` (defaults omitted), `formatTelepon` (`0812 3456 7890`, em dash when empty).
+- `_components/member-toolbar.tsx` — 240px `SearchInput`, 250ms debounce, `router.replace(..., { scroll: false })`; `Arsip` toggle chip (`?arsip=1`); `+ Tambah member`.
+- `_components/member-form-modal.tsx` — one 440px `Modal` for add and edit; Nama required, Telepon optional, Catatan; submit disabled while pending; `fieldErrors` mapped per field, other server errors stay in the modal.
+- `_components/member-row-menu.tsx` — `aria-haspopup="menu"`: Edit, Lihat transaksi, Arsipkan (`ConfirmDialog`, plain confirm) / Pulihkan (`arsip:false`), then `router.refresh()`.
+- `_components/member-table.tsx` — 34px rows; Nama, Telepon, Kunjungan (right), Total belanja (right, `Money`), Terakhir (`14 Des`, em dash), Status pill `Aktif`/`Arsip`. Row is focusable; Enter/Space and click → `/transaksi?member=<id>` (keys inside the row menu are ignored). Empty copy `Belum ada member` + `Member ditambahkan dari kasir atau dari sini.`; filtered copy `Member tidak ditemukan`.
+- `_components/member-pagination.tsx` — `Pagination` wrapper over `router.push`.
+- `_components/retry-button.tsx` — `router.refresh()` retry for the error card.
+
+Deviations / notes:
+
+- `Terakhir` is formatted on the server via `formatDateTime` (Jakarta TZ) and passed to the client table as a display string, so no date lib lands in the client bundle.
+- `/transaksi?member=<id>` is linked but does not exist yet (ticket 07); acceptance criterion 6 depends on it landing.
+- Checks: `npx tsc --noEmit` clean, `npx eslint "src/app/(app)/member"` clean, plus an inline node assertion run over `formatTelepon` / `memberHref` / `readSearch`. `npm run build` / `next dev` not run (shared tree, per ticket instructions).

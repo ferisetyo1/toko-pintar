@@ -207,6 +207,15 @@ export async function archiveProduct(id: string): Promise<void> {
   if (rows.length === 0) throw new AppError('PRODUK_TIDAK_VALID')
 }
 
+export async function setProductArchived(id: string, arsip: boolean): Promise<void> {
+  const [rows] = await runBatch([
+    sql`update products set arsip = ${arsip}, updated_at = now()
+         where id = ${id} and arsip <> ${arsip}
+         returning id`,
+  ])
+  if (rows.length === 0) throw new AppError('PRODUK_TIDAK_VALID')
+}
+
 export async function saveCategory(i: {
   id?: string
   nama: string

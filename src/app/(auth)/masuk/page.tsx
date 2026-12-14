@@ -5,10 +5,6 @@ import { getSettings } from "@/lib/settings";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Masuk" };
-
-/** No meaningful static shell: the card needs the shop name, the session and `next`. */
-export const instant = false;
-
 export default async function MasukPage({
   searchParams,
 }: {

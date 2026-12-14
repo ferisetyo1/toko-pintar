@@ -11,6 +11,7 @@ import {
   reorderCategories as reorder,
   saveCategory as persistCategory,
   saveProduct as persistProduct,
+  setProductArchived as setArchived,
   type CategoryRow,
   type ProductRow,
 } from '@/lib/products'
@@ -98,6 +99,21 @@ export async function archiveProduct(input: { id: string }): Promise<ActionResul
   if (!id.ok) return { ok: false, error: 'Produk tidak valid.', code: 'VALIDASI', fieldErrors: id.fields }
   try {
     await archive(id.value)
+    revalidatePath('/produk')
+    revalidatePath('/kasir')
+    return { ok: true, data: null }
+  } catch (e) {
+    return fail(e)
+  }
+}
+
+/** Undo `archiveProduct` (restore from the arsip view). */
+export async function unarchiveProduct(input: { id: string }): Promise<ActionResult<null>> {
+  await requireSession()
+  const id = uuid(input?.id, 'id')
+  if (!id.ok) return { ok: false, error: 'Produk tidak valid.', code: 'VALIDASI', fieldErrors: id.fields }
+  try {
+    await setArchived(id.value, false)
     revalidatePath('/produk')
     revalidatePath('/kasir')
     return { ok: true, data: null }

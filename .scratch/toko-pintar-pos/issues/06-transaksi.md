@@ -1,6 +1,6 @@
 # 06 — Transaksi (list, detail, void, struk cetak)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01, 03
 **Files owned:** `src/app/(app)/transaksi/page.tsx`, `src/app/(app)/transaksi/loading.tsx`, `src/app/(app)/transaksi/[id]/page.tsx`, `src/app/(app)/transaksi/[id]/loading.tsx`, `src/app/(app)/transaksi/_components/**`, `src/app/(print)/layout.tsx`, `src/app/(print)/print.css`, `src/app/(print)/struk/[id]/page.tsx`, `src/lib/sales-read.ts`, `src/lib/sales-void.ts`, `src/app/actions/sales-void.ts`
 
@@ -78,3 +78,15 @@ Any sale can be found, explained down to its frozen HPP and its linked kas entry
 - Sale numbers are `TP-`; void confirmation types the `no_struk`.
 - `listSales` accepts a `member?: string` filter (`sales.pelanggan_id = $member`) so `/transaksi?member=<id>` works; the toolbar shows an active filter chip with the member name and a clear button.
 - The detail page reuses `components/receipt/ReceiptActions` from ticket 03; do not fork a second receipt renderer.
+
+## Implementation notes
+
+Delivered 2026-12-14.
+
+- Files: `src/lib/sales-read.ts`, `src/lib/sales-void.ts`, `src/app/actions/sales-void.ts`, `src/app/(app)/transaksi/{page,loading,error}.tsx`, `src/app/(app)/transaksi/_components/search.ts`, `src/app/(app)/transaksi/[id]/{page,loading}.tsx`, `src/app/(app)/transaksi/[id]/_components/void-dialog.tsx`, `src/app/(print)/{layout.tsx,print.css}`, `src/app/(print)/struk/[id]/page.tsx`, `src/app/(print)/struk/[id]/_components/{auto-print,cetak-button}.tsx`.
+- `voidSale` batch: (`select tp_assert(status='selesai','SUDAH_VOID')`) → (`select tp_assert(no kasbon_payments,'KASBON_SUDAH_DIBAYAR')`) → (`select tp_assert(no kas_closures today,'SUDAH_DITUTUP')`) → stock restore + `masuk` movements (`ref_type='void'`) → one `kas_entries` `keluar` `kategori='void'`, `nominal=total`, `tanggal=businessDate()` only when `metode='tunai'` → `kasbons.status='batal'` for `aktif`/`dihapuskan` → `sales.status='void'`, `void_alasan`, `void_at`. Reason ≥ 8 and typed `no_struk` re-verified before the batch.
+- `getReceipt(id)` returns `{ sale: ReceiptSale; settings: ReceiptSettings }` from `sales` + `sale_lines` + `app_settings` only (member nama/telepon via `sales.pelanggan_id`). `getSaleStatus(id)` is the one-column void flag the struk needs, because `ReceiptSale` intentionally carries no status.
+- Imported from ticket 03: `@/components/receipt/receipt-actions` (`ReceiptActions`), `@/lib/receipt` types/labels/`waHref`; no forked receipt renderer.
+- Default range is `Bulan ini` (a bare `/transaksi` shows seeded history); `Kustom` falls back to the 7-day window with an alert when dates are invalid. Rows are server-rendered; the whole row opens the detail through the `no_struk` link overlay, `Cetak` is a separate `/struk/[id]` link.
+- DB check (throwaway script, deleted): voided seeded `TP-20261115-0002` (3 lines, total 285.000) → 3 `masuk` movements, each product's `stok` back to `sebelum + qty`, one `kas_entries` `keluar/void/285.000` on 2026-12-14, `status='void'`, `v_stok_rekonsiliasi` 0 rows, second void → `SUDAH_VOID`. A kasbon sale with payments → `KASBON_SUDAH_DIBAYAR`, sale and stock untouched. No seeded unpaid-kasbon sale remained, so the `batal` branch was not exercised on seed data.
+- `npx tsc --noEmit` clean repo-wide; `npm run lint` clean.

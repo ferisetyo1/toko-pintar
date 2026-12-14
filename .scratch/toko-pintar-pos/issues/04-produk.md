@@ -1,6 +1,6 @@
 # 04 — Produk (list, create, edit, ledger, kategori)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/produk/page.tsx`, `src/app/(app)/produk/loading.tsx`, `src/app/(app)/produk/[id]/page.tsx`, `src/app/(app)/produk/[id]/loading.tsx`, `src/app/(app)/produk/_components/**`
 
@@ -73,3 +73,43 @@ The owner can find, add, fix, and archive any of ~800 produk in seconds, and rea
 ## Amendment 2026-12-14 (authoritative — see architecture.md §9)
 
 - The member nav item (`/member`, icon `users`, after Kasbon) is added by the lead in the shell; this ticket does not edit the shell.
+
+---
+
+## Implementation notes
+
+Built `src/app/(app)/produk/**` only; no lib/action/UI-kit/shell edits.
+
+**Files**
+
+- `page.tsx` — `/produk`: header (`{N} aktif` / `{N} diarsipkan`), toolbar, 34px table (SKU mono, Nama, Kategori, Jual, Modal, Stok `n satuan` + `⚠`), 50/page `Pagination`, empty + filtered-empty states. `searchParams` is awaited inside a `<Suspense>` child (cacheComponents/PPR), fallback = `ProdukSkeleton`.
+- `loading.tsx` — `ProdukSkeleton` (header, toolbar, 8 rows, pagination).
+- `[id]/page.tsx` — header with `Aktif`/`Diarsipkan` badge + `Arsipkan`/`Pulihkan`, `SKU · kategori · satuan · stok n · modal Rp x` bar, 440px detail column + ledger (`TANGGAL, JENIS pill, QTY signed, STOK, SUMBER, KETERANGAN`), `Belum ada pergerakan`, `Opname → /stok/opname?produk=<id>`, `Lihat semua` only when truncated.
+- `[id]/loading.tsx` — `ProdukDetailSkeleton` (7 field rows + 6 ledger rows).
+- `_components/`: `filters.ts` (searchParams ⇄ href, pure), `produk-toolbar.tsx` (debounced `?q=`, kategori select, `Stok rendah` + `Arsip` chips, `Kategori`, `Tambah produk`), `create-product-modal.tsx` (`Modal` 560), `product-fields.tsx` (shared fields, inline `+ Kategori`, focus-first-invalid), `money-input.tsx` (digits on focus, dots on blur, `Rp` prefix), `product-edit-form.tsx` (dirty-gated `Simpan`, sticky footer, `role="status"`), `category-modal.tsx` (`Modal` 400, drag reorder, inline rename, disabled delete + visible reason), `row-menu.tsx` (`aria-haspopup="menu"`, Ubah / Riwayat stok / Arsipkan — or Pulihkan on an archived row), `archive-product-button.tsx` (`Arsipkan` with plain confirm, or `Pulihkan` with no confirm), `produk-pagination.tsx`, `produk-skeleton.tsx`, `produk-detail-skeleton.tsx`.
+
+**Imports used**
+
+- `lib/products`: `listProducts`, `getProduct`, `listCategories` (type `ProductRow`, `CategoryRow`).
+- `lib/stock`: `listMovements` (type `MovementRow`).
+- `app/actions/products`: `saveProduct`, `archiveProduct`, `unarchiveProduct`, `saveCategory`, `deleteCategory`, `reorderCategories`.
+- `lib/money` (`formatRupiah`, via `Money`), `lib/date` (`businessDate`, `formatTanggal`).
+
+**Restore (`Pulihkan`)**
+
+Wired after the lead added `setProductArchived` + `unarchiveProduct`: the row menu swaps `Arsipkan` for `Pulihkan` on an archived row (the `arsip=1` view), and `/produk/[id]` renders `Pulihkan` beside the `Diarsipkan` badge instead of hiding the archive button. Restore has no confirm dialog (non-destructive and re-archivable in one click); success goes through `router.refresh()`, so there are no optimistic rows.
+
+**Deviations / gaps for the lead**
+
+1. `SKU_DUPLIKAT` does **not** arrive in `fieldErrors` (`AppError` carries no `fields` for constraints), so the client maps `code === "SKU_DUPLIKAT"` onto the `sku` field; modal stays open and the field gets focus.
+2. `Lihat semua` expands in place with `?mv=all` (limit 200): no full-ledger route exists (`/stok` does not filter by product). Swap the href for ticket 05's route if one lands.
+3. `SUMBER` prints the ref-type label (`Penjualan`, `Kulakan`, `Opname`, `Awal`, `Void`) — `MovementRow` carries no `no_struk`, so `Penjualan TP-…` is not reachable from `lib/stock.ts`.
+4. `listProducts` + `listCategories` are two awaits, not one `readBatch`: the lib signatures take no executor and this ticket may not change them.
+5. The empty-catalog CTA is a link to `/produk?new=1` (opens the modal on load) because the create modal lives in the client toolbar.
+
+**Checks**
+
+- `npx tsc --noEmit`: no errors under `src/app/(app)/produk/**`.
+- `npx eslint "src/app/(app)/produk"`: clean.
+- `readSearch`/`produkHref` round-trip verified ad hoc with `node --experimental-strip-types`: `{q,kategori,lowStock,arsip,page}` → `/produk?q=indomie&kategori=k1&lowStock=1&page=2`; invalid `page` → `1`; empty → `/produk`.
+- `npm run build`/`dev` not run (shared tree, per instructions).

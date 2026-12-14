@@ -1,0 +1,48 @@
+/* 80mm thermal struk (design §6.6). Screen shows the same sheet inside 320px. */
+@page {
+  size: 80mm auto;
+  margin: 4mm;
+}
+
+.tp-struk {
+  width: 72mm;
+  max-width: 100%;
+}
+
+/* A 58mm printer degrades the content, not the layout. */
+.tp-struk[data-lebar='58'] {
+  width: 52mm;
+  max-width: 100%;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  /* Screen-only chrome: Cetak / Kembali, the sheet's border and padding. */
+  .tp-print-chrome {
+    display: none !important;
+  }
+
+  .tp-struk-sheet {
+    width: auto !important;
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .tp-struk {
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  .tp-struk[data-lebar='58'] {
+    width: 52mm !important;
+  }
+}

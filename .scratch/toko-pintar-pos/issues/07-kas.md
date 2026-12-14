@@ -1,6 +1,6 @@
 # 07 — Kas (buku kas, entri manual, saldo berjalan, tutup buku)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/kas/page.tsx`, `src/app/(app)/kas/loading.tsx`, `src/app/(app)/kas/_components/**`, `src/lib/kas.ts`, `src/app/actions/kas.ts`
 
@@ -69,3 +69,52 @@ The owner can read the drawer at any date, record non-sale cash, and close the d
 - The kas book is the **drawer**: sum of `kas_entries` only. Label it `Saldo kas (laci)`; QRIS/transfer/debit never appear here (they are in Laporan's metode split).
 - Close uses that same sum as `saldo_tercatat`; `selisih = dihitung - saldo_tercatat`.
 - Manual entries and reversals post on `businessDate()` and are rejected with `SUDAH_DITUTUP` when that date already has a closure.
+
+---
+## Implementation notes
+
+**Files**
+
+- `src/lib/kas.ts` — module.
+- `src/app/actions/kas.ts` — `addKasEntry`, `closeKas`.
+- `src/app/(app)/kas/page.tsx` — server page, filters from `searchParams`.
+- `src/app/(app)/kas/loading.tsx` — table-geometry skeleton.
+- `src/app/(app)/kas/_components/kas-view.tsx` — header, toolbar, ledger, aside.
+- `src/app/(app)/kas/_components/kas-entry-modal.tsx` — 440px manual entry.
+- `src/app/(app)/kas/_components/kas-close.tsx` — tutup buku card, confirm dialog, last-7 table.
+
+**Exports (`src/lib/kas.ts`) — ticket 09/11 may reference these**
+
+```ts
+KATEGORI_MASUK: readonly string[]          // penjualan, kasbon, modal, lainnya
+KATEGORI_KELUAR: readonly string[]         // penjualan, kulakan, operasional, prive, kasbon, lainnya
+listKasEntries(f: KasFilter): Promise<{ rows: KasRow[]; total: number }>
+kasBalance(): Promise<string>              // drawer = SUM(kas_entries), bigint string
+summary(from, to): Promise<{ masuk; keluar; net; saldoAwal; saldoAkhir }>   // all bigint strings
+getClosure(tanggal): Promise<KasClosure | null>
+listClosures(limit?: number): Promise<KasClosure[]>
+closeKas({ tanggal, dihitung, catatan? }): Promise<KasClosure>
+addKasEntry({ arah, kategori, nominal, keterangan, idempotencyKey }): Promise<KasRow>
+findKasEntry(idempotencyKey): Promise<KasRow | null>
+kasOverview(f: KasFilter, tanggal): Promise<KasOverview>   // one readBatch for /kas
+```
+
+Types: `KasArah`, `KasRefType`, `KasRow`, `KasFilter`, `KasList`, `KasClosure`, `KasSummary`, `KasOverview`.
+
+**Decisions worth knowing**
+
+- Running balance: `awal` (sum of everything `< from`) plus `SUM(CASE … END) OVER (ORDER BY created_at, id)` over the window `[from, to]`; filters and paging are applied outside the window, so a filter never restarts the balance. `saldoAwal` is therefore seeded in SQL and is **not** a separate return value of `listKasEntries` (deviation from the pre-amendment sketch; the page cannot drift).
+- `closeKas` enforces "catatan ≥ 8 when selisih ≠ 0" with `tp_assert` inside the same batch as the insert, so no read-then-write window exists. `selisih` is `dihitung - saldo_tercatat` computed in SQL, matching the table's check constraint.
+- `addKasEntry` asserts `not exists (kas_closures for businessDate())` in the same batch; a duplicate idempotency key is re-read by the action and returned as `ok: true`.
+- Footer totals are the **unfiltered range** totals (`masuk`, `keluar`, drawer at `to`), so they tie to `/laporan` and the aside even when an arah/kategori/search filter is on. The label says `Total <from> – <to>`.
+- Manual kategori sets follow the 2026-12-14 brief (keluar: penjualan/kulakan/operasional/prive/kasbon/lainnya; masuk: penjualan/kasbon/modal/lainnya). They are server constants; the client receives them as props, so there is one source of truth.
+- The drawer expression is the one in §9.1. `/`, `/kas` and `/laporan` must keep it identical (ticket 12 reconciliation).
+- Toast: `Kas tercatat` + `Entri kas tidak bisa diubah. Koreksi dengan entri lawan.` (6 s). No update/delete path exists.
+
+**Checks**
+
+- `npx tsc --noEmit` — clean.
+- `npx eslint "src/app/(app)/kas" src/lib/kas.ts src/app/actions/kas.ts` — clean. (`npm run lint` still reports only other tickets' files.)
+- Read-only SQL against the dev branch: 494 rows of Nov 1–Dec 14, every row's `saldo` equals the cumulative sum including the pre-window balance (0 mismatches), page 2 keeps the balance, `saldo` = `summary.saldoAkhir` = `SUM(kas_entries)` = 25.592.100.
+- Rolled-back write shapes: manual insert, close insert, short-note-with-difference → `app:VALIDASI`, second close of a date → `kas_closures_tanggal_key` (`SUDAH_DITUTUP`); row counts before/after identical.
+

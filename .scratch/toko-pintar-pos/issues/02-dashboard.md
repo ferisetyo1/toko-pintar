@@ -1,6 +1,6 @@
 # 02 — Dashboard
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/page.tsx`, `src/app/(app)/loading.tsx`, `src/app/(app)/_components/dashboard/**`, `src/lib/dashboard.ts`
 
@@ -64,3 +64,33 @@ The owner opens the app and sees today's takings, profit, drawer, debt, and stoc
 ## Amendment 2026-12-14 (authoritative — see architecture.md §9)
 
 - The kas chip and the kas stat mean **drawer cash** (sum of `kas_entries`), not revenue.
+
+---
+
+## Implementation notes
+
+**Files:** `src/lib/dashboard.ts` (new), `src/app/(app)/page.tsx`, `src/app/(app)/loading.tsx`. No other file touched.
+
+**`getDashboard()`** — one `readBatch` (read-only, one snapshot), six statements:
+
+| # | Aggregate | Shape |
+| --- | --- | --- |
+| 1 | `SUM(sales.total)` where `status='selesai'` and `tanggal = businessDate()`; `COUNT(*)` selesai + void; `SUM(subtotal - diskon) - Σ sale_lines(qty × harga_modal)`; yesterday's `SUM(total)` for the delta | `omzet`, `omzetKemarin`, `laba` `::bigint` strings; `trxSelesai`, `trxVoid` ints |
+| 2 | `generate_series(today-6 … today)` joined to `SUM(total)` per `tanggal`, zero days included | 7 × `{tanggal, omzet}` |
+| 3 | `products` where `not arsip and stok <= stok_minimum`, ordered by `stok::numeric / greatest(stok_minimum,1)` asc, `limit 5` | `{id, nama, stok, stokMinimum}[]` |
+| 4 | `SUM(CASE arah WHEN 'masuk' THEN nominal ELSE -nominal END)` over all `kas_entries` — the §9.1 drawer balance, same expression `/kas` and `/laporan` use | `kasSaldo ::bigint` string |
+| 5 | today's sales, `left join pelanggan`, `order by created_at desc, id desc limit 6` | `{id, noStruk, createdAt, jumlahItem, total, metode, status, member}[]` |
+| 6 | `SUM(sisa)` + `COUNT(*)` where `status='aktif'` | `kasbonSisa` string, `kasbonAktif` int |
+
+Convention documented in the module: sums are `::bigint` and cross the boundary as strings; counts are numbers. Void is excluded from every revenue/laba/omzet figure by construction (`status='selesai'`), included in the transaction count and flagged in the recent list.
+
+**Page.** `PageHeader` (h1) → stat row → `grid-cols-[minmax(0,1fr)_360px]` (7-day panel + low-stock panel) → recent-sales panel. Four `StatCard`s per the shipped design frame and the lead's brief: Omzet hari ini (34px hero, delta vs kemarin), Transaksi (selesai+void, hint `N selesai · N void`), Laba hari ini (+ margin), Kasbon terbuka (hint `N kasbon aktif`). The drawer balance is **not** a fifth stat because the design frame puts it in the top-bar kas chip; `kasSaldo` is returned by `getDashboard()` so the shell owner (07/layout) can pass it to `TopBar` without a second query — follow-up outside this ticket's file set.
+
+7-day panel: `Sparkline` (28px, `className="h-7 w-full"` over a 720-unit viewBox so it fits 1024 without horizontal scroll), weekday labels from the business date, one 11px line with Terendah/Tertinggi/Rata-rata, `role="img"` label naming the peak day; flat series → dashed baseline + `belum ada data`. `Laporan` link in the header. Low-stock rows are `nama | stok | min | status pill` (`Kurang` warning / `Habis` danger), footer `Kulakan` → `/stok/kulakan` and `Opname` → `/stok/opname`; empty → `Semua stok di atas minimum`. Recent table: WAKTU, NO STRUK (mono), ITEM, METODE (member name appended; `VOID` pill and struck total for voids), TOTAL right; the no_struk link is stretched over the row (`after:absolute after:inset-0`) so a row click opens `/transaksi/[id]`; `Lihat semua` → `/transaksi`; empty → `Belum ada transaksi hari ini`. Tables use `table-fixed` so long names/members truncate instead of forcing scroll at 1024.
+
+Error state: `getDashboard().catch(() => null)` renders a `Dashboard gagal dimuat` panel with Indonesian copy and a `Coba lagi` hard reload (`<a href="/">` with a one-line lint disable — a soft `<Link>` to the current URL might serve the cached render, and the retry must re-run the server component).
+
+**Decisions.** Stat row is 4 (design frame + lead brief), not the 5 in the pre-amendment scope; the design frame is the shipped design record and the kas figure lives in the top-bar chip. The kas SQL stays in `dashboard.ts` (not `lib/kas.ts`) per the ticket, and `kasSaldo` is read from the same statement, so the number equals `/kas`/`/laporan` at the same snapshot.
+
+**Verification.** `npx tsc --noEmit` and `npm run lint` were run on the shared tree; both currently report **zero findings in these three files**. They fail overall on other agents' in-flight files (at last run: `(app)/kas/page.tsx`, `(app)/pengaturan/_components/settings-view.tsx`, `(app)/produk/_components/money-input.tsx`, `(app)/produk/_components/product-fields.tsx`, `(app)/stok/kulakan/kulakan-form.tsx`, plus lint errors in `produk`/`kulakan`/`kasir`/`actions/kasbon.ts`) — not owned by this ticket and not touched. `npm run build` / `next dev` were not run (shared tree), per the handoff.
+

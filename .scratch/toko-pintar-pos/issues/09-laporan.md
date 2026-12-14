@@ -1,6 +1,6 @@
 # 09 — Laporan
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 01
 **Files owned:** `src/app/(app)/laporan/page.tsx`, `src/app/(app)/laporan/loading.tsx`, `src/app/(app)/laporan/_components/**`, `src/lib/reports.ts`
 
@@ -73,3 +73,42 @@ Omzet, HPP, laba, top produk, payment split, stock value, and the cash summary f
 - `nilaiStok()` is imported from `src/lib/products.ts` (ticket 01); do not recreate it in `reports.ts`.
 - The kas section reports the drawer balance (sum of `kas_entries`), not revenue.
 - Add one line: `Piutang dihapuskan` (sum of kasbons with status `dihapuskan` in range) so laba is explainable.
+
+---
+
+## Implementation notes (2026-12-14)
+
+**Files**
+
+- `src/lib/reports.ts` — `laporan({from,to,groupBy})` (one read-only batch, 6 statements: series, top ×2, method split, drawer, written-off receivables) + `persenBagian()` (largest-remainder shares). `nilaiStok()` is imported from `@/lib/products`, not duplicated.
+- `src/app/(app)/laporan/page.tsx` — server page; URL is the whole state (`range`, `from`, `to`, `sort`). Parses bigint strings once, then hands numbers to `Money`/`BarRow`.
+- `src/app/(app)/laporan/loading.tsx` — header, range bar, KPI strip, 7-row table and two 2-up panel rows.
+- `src/app/(app)/laporan/_components/range.ts` — pure range resolution, labels, one `laporanHref()` builder. No DB import (type-only `GroupBy`).
+- `src/app/(app)/laporan/_components/range-picker.tsx` — preset chips (links, `aria-current`) + a plain `GET` form for `Kustom`.
+- `src/app/(app)/laporan/_components/report-sections.tsx` — `KpiStrip`, `PeriodeTable` (tfoot `th scope="row"`), `TopProdukList`, `MetodeTable`, `StatList`, `SectionError`.
+
+**Queries**
+
+1. Series: `generate_series(from, to, '1 day')` left-joined to per-sale `total`/`Σ harga_modal×qty`, bucketed by a `case $3` (`tanggal` / `date_trunc('week')` / `date_trunc('month')`), `::text` so the driver returns `YYYY-MM-DD`. Zero-sale days are included by construction.
+2. Top produk by qty and 3. by omzet: `sale_lines ⋈ sales`, `status='selesai'`, `sum(qty)::bigint` / `sum(subtotal)::bigint`, limit 10.
+4. Method split: fixed five-row `values` left-joined to `sales`, so all five methods always render.
+5. Drawer: `sum(nominal) filter (…)` for `masuk`/`keluar` in range plus `Σ(±nominal)` up to `to` as `saldo akhir`.
+6. Written-off receivables: `sum(sisa)` where `status='dihapuskan'`.
+
+Totals (and therefore the KPI strip) are summed from the series in TS with `BigInt`, so `tfoot` can never disagree with the strip.
+
+**Deviations / decisions**
+
+- Two DB round trips, not one: the 6-statement `readBatch` plus `nilaiStok()` (amendment forbids duplicating its SQL). Stok therefore fails and retries independently of the sales panels.
+- `kasbons` has no write-off timestamp, so `Piutang dihapuskan` bounds the *debt's* `created_at` (Jakarta date), the only date the row carries. Write-off leaves `sisa` untouched, so `sisa` is the written-off amount.
+- Grouping follows the span (`≤31` days → day, `≤120` → week, else month); the table header and row labels follow it (`Pekan …`, `Desember 2026`).
+- Range chips are links (`role="group"`, `aria-current`), not a `tablist` radio group; arrow-key selection would need a client component for a control whose state is the URL.
+- Section retry is a plain `<a href>` to the same URL: a full reload guarantees a fresh query instead of a router-cache hit.
+- Void sales are excluded from every sales statement; the kas panel still shows a void's `keluar` row because that is a real drawer movement (§9.1).
+
+**Checks**
+
+- `npx tsc --noEmit`: clean (whole tree).
+- `npx eslint "src/app/(app)/laporan" src/lib/reports.ts`: clean. Repo-wide `npm run lint` still reports 5 `react-hooks/set-state-in-effect` errors and 1 unused-import warning in other tickets' files (`kas/_components/kas-close.tsx`, `kasir/_components/{member-picker,modals,payment-sheet}.tsx`, `components/receipt/receipt-actions.tsx`); none in `/laporan` or `src/lib/reports.ts`.
+- All six statements plus `nilaiStok()` and the acceptance SQL cross-check were run read-only against the seeded DB for 8–14 Dec 2026: series `Σomzet = 13.893.700`, `Σlaba = 1.723.900`, 194 trx — equal to the cross-check query and to the method-split sum (8.380.000 + 2.478.700 + 1.477.000 + 1.220.000 + 338.000). Zero-fill verified on 20–22 Dec (three zero rows); weekly bucketing on 1–14 Dec; `Piutang dihapuskan` returns 150.000 for the range containing the seeded write-off.
+

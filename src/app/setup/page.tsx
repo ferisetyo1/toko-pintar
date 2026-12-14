@@ -4,10 +4,6 @@ import { getSettings } from "@/lib/settings";
 import { SetupForm } from "./setup-form";
 
 export const metadata: Metadata = { title: "Siapkan toko" };
-
-/** First run only: gated on the settings row, so there is no static shell. */
-export const instant = false;
-
 export default async function SetupPage() {
   const settings = await getSettings();
   if (settings) notFound();

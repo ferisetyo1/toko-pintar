@@ -1,36 +1,80 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Toko Pintar
 
-## Getting Started
+POS + pembukuan untuk warung: kasir cepat, stok yang bisa diaudit, kas laci yang selalu cocok, kasbon pelanggan, dan laporan harian. Satu toko, satu operator, dipakai dari browser HP atau laptop.
 
-First, run the development server:
+## Fitur
+
+- **Kasir** — grid produk, keranjang, diskon, PPN opsional, tunai/QRIS/transfer/debit/kasbon, kembalian otomatis, member opsional.
+- **Struk** — cetak browser 58/80mm, printer thermal Bluetooth (ESC/POS via Web Bluetooth), atau kirim teks struk ke WhatsApp lewat `wa.me`.
+- **Stok** — ledger pergerakan append-only, stok opname, kulakan, peringatan stok minimum, nilai stok (modal & jual).
+- **Transaksi** — cari/filter, detail dengan HPP beku saat transaksi, void yang mengembalikan stok dan kas.
+- **Kas** — buku kas = isi laci (bukan omzet). Catat masuk/keluar, tutup buku harian dengan selisih.
+- **Kasbon** — piutang pelanggan, cicilan, jatuh tempo, hapus tagih.
+- **Member** — direktori pelanggan dengan kunjungan, total belanja, dan transaksi terakhir.
+- **Laporan** — omzet, HPP, laba, top produk, split metode bayar, piutang dihapuskan, saldo kas.
+- **Pengaturan** — identitas toko, PIN, lebar struk, footer struk, PPN, izin stok minus.
+
+## Stack
+
+Next.js 16.5 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Neon Postgres lewat `@neondatabase/serverless` (SQL langsung, tanpa ORM) · auth PIN + cookie HMAC.
+
+## Menjalankan lokal
 
 ```bash
+npm install
+cp .env.example .env.local        # isi DATABASE_URL + AUTH_SECRET
+npm run db:setup -- --seed        # skema + data contoh 30 hari
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Buka `http://localhost:3000` → `/setup` untuk membuat toko dan PIN pertama.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Environment
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Variabel | Wajib | Keterangan |
+| --- | --- | --- |
+| `DATABASE_URL` | ya | Connection string Neon (pooled). |
+| `AUTH_SECRET` | ya | Kunci HMAC cookie sesi. `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"` |
 
-## Learn More
+### Skrip
 
-To learn more about Next.js, take a look at the following resources:
+| Skrip | Fungsi |
+| --- | --- |
+| `npm run dev` | Server pengembangan. |
+| `npm run build` / `npm start` | Build dan jalankan produksi. |
+| `npm run lint` | ESLint. |
+| `npm test` | Unit test (`node --test`). |
+| `npm run db:setup` | Terapkan `db/schema.sql` (idempoten). |
+| `npm run db:seed` | Isi ulang data contoh (tidak menyentuh baris `app_settings`). |
+| `npm run db:verify` | Cek rekonsiliasi stok, kas, dan penomoran struk. |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Struktur
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+db/                 schema.sql, seed.sql, setup.mjs
+src/app/(app)/      dashboard, produk, stok, kas, kasbon, member, laporan, pengaturan
+src/app/(kasir)/    layar kasir layar penuh
+src/app/(print)/    struk 58/80mm
+src/app/(auth)/     masuk · src/app/setup/ inisialisasi toko
+src/app/actions/    server action (satu-satunya jalur mutasi)
+src/lib/            db, auth, uang, tanggal, produk, stok, kas, kasbon, pelanggan, struk, laporan
+src/components/ui/  kit UI buatan sendiri (tanpa dependency)
+```
 
-## Deploy on Vercel
+## Deploy
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Proyek Vercel terhubung ke repo ini; `DATABASE_URL` dan `AUTH_SECRET` diset untuk production, preview, dan development. Setelah clone baru:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+vercel link
+vercel env pull .env.local
+npm run db:setup
+vercel --prod
+```
+
+## Catatan desain
+
+- Uang selalu integer rupiah, waktu mengikuti hari bisnis `Asia/Jakarta`.
+- Stok bukan angka bebas: `stock_movements` adalah sumber kebenaran, `products.stok` hanya cache yang dijaga constraint.
+- `kas_entries` mencatat uang fisik di laci. Penjualan QRIS/transfer/debit tidak menambah saldo laci; omzet per metode dibaca dari `sales`.
+- Void membalik stok dan kas pada tanggal bisnis hari ini, bukan tanggal transaksi asal.
