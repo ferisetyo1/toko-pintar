@@ -9,7 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Modal } from '@/components/ui/modal'
 import { Money } from '@/components/ui/money'
 import { Tabs } from '@/components/ui/tabs'
-import { cn } from '@/components/ui/cn'
 import { formatRupiah } from '@/lib/money'
 import { METODE, METODE_LABEL, type Metode } from '@/lib/receipt'
 import type { CartTotals } from './cart'
@@ -139,9 +138,11 @@ function PaymentForm({
             </div>
             <div className="flex items-baseline justify-between gap-2">
               <p className="text-xs text-ink-muted">Kembalian</p>
-              <span className={cn(kembalian > 0 ? 'text-success-ink' : 'text-ink-muted')}>
-                <Money value={Math.max(0, kembalian)} size={kembalian > 0 ? 28 : 20} tone={kembalian > 0 ? 'positive' : 'muted'} />
-              </span>
+              <Money
+                value={Math.max(0, kembalian)}
+                size={kembalian > 0 ? 28 : 20}
+                tone={kembalian > 0 ? 'positive' : 'default'}
+              />
             </div>
           </>
         ) : metode === 'kasbon' ? (

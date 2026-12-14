@@ -1,6 +1,6 @@
 # 12 — Polish (a11y, keyboard, states, responsive, print)
 
-**Status:** ready-for-agent
+**Status:** done
 **Blocked by:** 02, 03, 04, 05, 06, 07, 08, 09, 10
 **Files owned:** `src/app/globals.css`, `src/components/ui/**`, and — because every page ticket is a blocker and therefore `done` before this one starts — the page files owned by 02–10 (`src/app/(app)/**`, `src/app/(kasir)/**`, `src/app/(print)/**`, `src/app/(auth)/**`). No ticket is open concurrently with this one, so there is no concurrent overlap; 01's files are also finished and may be corrected here.
 
@@ -74,3 +74,80 @@ Every screen meets design §9 and the interaction contract end to end: keyboard-
 - Copy check: no `INV-` anywhere; every sale number is `TP-`.
 - Verify `/kasir` and every back-office route redirect to `/masuk` when unauthenticated.
 - Verify the Bluetooth sheet's disabled/unsupported states and that `Kirim WA` is disabled without a member phone.
+
+---
+## Polish log
+
+### Files changed
+
+- `src/components/ui/modal.tsx` — pop 120ms → 180ms (ticket + §8.6); added `size={320}` for the shortcut sheet.
+- `src/components/ui/tabs.tsx` — `aria-controls` now opt-in (`panels`), only rendered when a `#panel-<value>` exists (it did not; the IDREF was dangling on `/kasir`, `/kasbon`, `/pengaturan`, register chips); chip height 44px on coarse pointers.
+- `src/components/ui/qty-stepper.tsx` — dropped the per-line `aria-live` (one live region per cart line is a hard defect); icons 44px on coarse pointers.
+- `src/components/ui/money.tsx` — `muted`/`strike` tones resolved to `text-ink` (void keeps line-through); no amount below 7:1.
+- `src/components/ui/keypad.tsx` — `role="group"` so the `aria-label` is honoured.
+- `src/components/ui/search-input.tsx` — unchanged (checked: labelled, clearable, shortcut hint).
+- `src/components/receipt/receipt-actions.tsx` — Bluetooth button `disabled` + `title="Browser tidak mendukung Bluetooth"` when `navigator.bluetooth` is absent (`useSyncExternalStore`, SSR-safe); `Kirim WA` already disabled without a member phone, unchanged.
+- `src/app/(app)/layout.tsx` + new `src/app/(app)/_components/shell/focus-main.tsx` — focus the page `h1` and reset `#main` scroll on client-side route change, skipped on first mount (§8.2).
+- `src/app/(app)/pengaturan/_components/settings-view.tsx` — `panels` prop (real `#panel-*` element exists there).
+- `src/app/(kasir)/kasir/_components/modals.tsx` — shortcut sheet 400 → 320px (§8.1).
+- `src/app/(kasir)/kasir/_components/member-picker.tsx` — popover 300 → 320px, focus returns to the trigger on `Esc`/select, `ArrowUp`/`ArrowDown` move between rows and back into the search field (§13.2).
+- `src/app/(kasir)/kasir/_components/payment-sheet.tsx` — change amount no longer `ink-muted`; the wrapper span (and its `cn` import) removed.
+- `src/app/(app)/stok/kulakan/kulakan-form.tsx` — removed the per-row `role="alert"` (a table of N rows produced 2N live regions; the summary alert remains); suggestion-row modal price now `text-ink`.
+- `src/app/(app)/kasbon/_components/payment-form.tsx` — "Sisa setelah" is a static preview, not a live region (saved / error remain the two).
+- `src/app/(app)/kasbon/_components/create-kasbon-modal.tsx`, `src/app/(app)/kas/_components/kas-entry-modal.tsx`, `src/app/(app)/member/_components/member-form-modal.tsx`, `src/app/setup/setup-form.tsx` — focus the first invalid field on submit (AC 4).
+- `src/app/(app)/transaksi/[id]/page.tsx` — `title` `Detail transaksi`; HPP column `text-ink`.
+- `src/app/(app)/produk/[id]/page.tsx` — `title` `Detail produk`.
+- `src/app/(app)/kasbon/[id]/page.tsx` — `title` `Detail kasbon`; `dari Rp …` supporting amount no longer `ink-muted`.
+- `src/app/(kasir)/kasir/page.tsx` — `title` `Kasir`.
+- `src/app/(print)/struk/[id]/page.tsx` — `title` `Struk`; 58mm paper gets its own `@page` (a data attribute cannot change `@page`), plus `print:bg-white`.
+
+### Per route (changed / needs eyes-on)
+
+- `/` — verified: one `main`, `h1` + `h2` sections, `dl` stat grid, one `aria-live` (toasts). Void amount now `ink` + line-through. Needs eyes-on: page has 4 `StatCard`s, design's `Kas di toko` card was ticket-02 scope and is still absent (recorded, not added).
+- `/kasir` — title, shortcut sheet 320px, steady 180ms pop, no per-line live regions (cart total only), picker width/keys/focus. Needs eyes-on: keyboard script, 44px targets on a coarse pointer, below-1024 notice.
+- `/transaksi` — verified: `caption`, `th scope`, right-aligned tabular money, result-count region, one `role="alert"`. Needs eyes-on: voided row colour (deliberate deviation, below).
+- `/transaksi/[id]` — title + HPP cell. Needs eyes-on: 200% zoom (widest back-office table).
+- `/produk` — verified: `caption`, scope, right-aligned money, `⚠ aria-label`, row-count region, empty + filter-empty states. No change.
+- `/produk/[id]` — title only.
+- `/stok` — verified: two tables with `caption`/scope, direction column textual, money right-aligned. No change.
+- `/stok/kulakan` — live regions reduced to running total + confirm; price cell tone. Needs eyes-on: per-row error text is visible but no longer announced individually (the summary alert announces the blocked reason).
+- `/stok/opname` — verified: caption, per-row `aria-label`, `selisih` stated in words, summary region. No change.
+- `/kas` — verified: ledger caption/scope, direction column, saldo region ≥7:1. Entry modal now focuses the first invalid field.
+- `/kasbon` — verified: both tables captioned, amounts right-aligned, outstanding total region. Tabs no longer carry a dangling `aria-controls`.
+- `/kasbon/[id]` — title, `dari` amount contrast, payment preview silent. Needs eyes-on: pay-with-keyboard flow.
+- `/laporan` — verified: `caption`/scope in both tables, right-aligned money, `role="alert"` sections with a reload retry. No change.
+- `/member` — verified: `caption`/scope, right-aligned money, row-menu `aria-haspopup`, empty + error states. Member form focuses the first rejected field.
+- `/pengaturan` — verified: `role="switch"` + `aria-checked`, `radiogroup` for paper width, `tabpanel`. Tabs keep `aria-controls` here because `#panel-*` exists.
+- `/masuk` — verified: one `main`, `h1`, labelled PIN field, keypad `role="group"`, throttle countdown in text. No change.
+- `/setup` — verified: one `main`/`h1`, labelled fields, first-invalid focus. No change beyond the focus fix.
+- `/struk/[id]` — title, 58mm `@page`, white print background, `STRUK VOID` text + `aria-hidden` watermark, chrome hidden. Needs eyes-on: print preview at 80mm and 58mm, and the `(print)` group with JS disabled.
+
+### Deviations and contradictions (chosen, not silently)
+
+1. **Motion timing** — design §7 says 120ms for modal; §8.6 and this ticket say 180ms. Used 180ms (the more specific, later rule).
+2. **Voided amount tone** — design §9's `/transaksi` row allows `ink-muted` for the voided amount, but §9 rule 4 and AC 3 forbid `ink-muted` on any money. Used `text-ink` + line-through, which keeps the void signal and satisfies AC 3.
+3. **`/kasbon` tabs** — design §9 lists `aria-controls` on the tabs, but that page renders no `#panel-*` element, so the attribute was an invalid IDREF. Made it opt-in and enabled it only on `/pengaturan`, which does render a panel.
+4. **Dashboard stat card count** — design asks for a `Kas di toko` card; the dashboard has 4. That is ticket 02's scope, so it was recorded rather than added here.
+
+### Human / browser checks (not runnable from this agent)
+
+1. Keyboard-only script (AC 1): login → sale with discount, tender, print → new sale; dashboard → produk create → kulakan → opname → kas manual + close → kasbon pay → laporan range → pengaturan save.
+2. Browser accessibility tree per route; contrast spot-check of every money tone (the `Money` change should make void rows visually identical to before minus the muted tone).
+3. Print preview of `/struk/[id]` at 80mm and 58mm; `(print)` group with JavaScript disabled.
+4. OS reduced motion: skeletons static, no number transitions.
+5. 1024×768, 1280×800, 1440×900, 1920 centering; 200% zoom at 1280; no horizontal scroll on any back-office list.
+6. Real browser without Web Bluetooth (Bluetooth button disabled with the tooltip) and a member without a phone (`Kirim WA` disabled + hint).
+
+### Verification
+
+```
+npm run build                                                 exit 0
+npm run lint                                                  exit 0
+npm run test                                                  exit 0  (19 pass, 34 skip: no DATABASE_URL)
+node --env-file=.env.local --test "tests/**/*.test.ts"         exit 0  (52 pass, 1 skip: no BASE_URL/TEST_PIN)
+npm run db:verify                                             exit 0  (11 pemeriksaan lulus)
+```
+
+Unauthenticated, against `npm run start` (`curl -s -o /dev/null -w "%{http_code}"`): `/`, `/kas`, `/kasbon`, `/kasbon/1`, `/kasir`, `/laporan`, `/member`, `/pengaturan`, `/produk`, `/produk/1`, `/stok`, `/stok/kulakan`, `/stok/opname`, `/struk/1`, `/transaksi`, `/transaksi/1` all return `307` to `/masuk` (with `?next=`); `/masuk` and `/setup` return `200`.
+
+Checked and unchanged: no `INV-` anywhere (all sale numbers are `TP-`); `loading.tsx` present for every route; `:focus-visible` ring exists once in `globals.css` with no `box-shadow`; one `prefers-reduced-motion` rule; every `<th>` carries `scope` and every `<table>` a `caption`.

@@ -13,10 +13,10 @@ const SIZE = {
 
 const TONE = {
   default: "text-ink",
-  muted: "text-ink-muted",
+  muted: "text-ink",
   positive: "text-success-ink",
   negative: "text-danger-ink",
-  strike: "text-ink-muted line-through",
+  strike: "text-ink line-through",
 } as const;
 
 export type MoneyProps = {
@@ -31,6 +31,8 @@ export type MoneyProps = {
 
 /**
  * Money rule (design §9.4): digits are `ink` / `success-ink` / `danger-ink` only.
+ * `muted` and `strike` keep the tone prop for compatibility but stay `ink`, so no
+ * amount ever drops below 7:1; `strike` carries the void signal in line-through.
  * Negatives always render "-Rp 12.500"; `Rp` sits at 0.85em in ink-muted.
  */
 export function Money({

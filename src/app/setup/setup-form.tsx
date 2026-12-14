@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { setupShop } from "@/app/actions/setup";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,9 @@ export function SetupForm() {
   const [pinUlang, setPinUlang] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
+  const namaRef = useRef<HTMLInputElement>(null);
+  const pinRef = useRef<HTMLInputElement>(null);
+  const pinUlangRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -24,7 +27,13 @@ export function SetupForm() {
     if (!/^\d{4,6}$/.test(pin)) nextErrors.pin = "PIN terdiri dari 4–6 angka.";
     if (pinUlang !== pin) nextErrors.pinUlang = "PIN tidak cocok.";
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      // AC: the first invalid field receives focus on submit.
+      if (nextErrors.namaToko) namaRef.current?.focus();
+      else if (nextErrors.pin) pinRef.current?.focus();
+      else pinUlangRef.current?.focus();
+      return;
+    }
 
     setPending(true);
     try {
@@ -51,6 +60,7 @@ export function SetupForm() {
         <Field label="Nama toko" htmlFor="namaToko" required error={errors.namaToko}>
           <Input
             id="namaToko"
+            ref={namaRef}
             size={40}
             autoFocus
             autoComplete="organization"
@@ -66,6 +76,7 @@ export function SetupForm() {
           <Field label="PIN" htmlFor="pin" required error={errors.pin} hint="4–6 angka">
             <Input
               id="pin"
+              ref={pinRef}
               type="password"
               size={40}
               inputMode="numeric"
@@ -81,6 +92,7 @@ export function SetupForm() {
           <Field label="Ulangi PIN" htmlFor="pinUlang" required error={errors.pinUlang}>
             <Input
               id="pinUlang"
+              ref={pinUlangRef}
               type="password"
               size={40}
               inputMode="numeric"

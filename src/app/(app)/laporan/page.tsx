@@ -235,7 +235,7 @@ function SortToggle({
         <Link
           key={mode}
           href={laporanHref({ range: range.key, from: range.from, to: range.to, sort: mode })}
-          aria-current={sort === mode ? "page" : undefined}
+          aria-current={sort === mode ? "true" : undefined}
           className={cn(
             "inline-flex h-7 items-center rounded-sm border px-2 text-xs transition-colors duration-[120ms] ease-out",
             sort === mode

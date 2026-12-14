@@ -121,7 +121,7 @@ const SHORTCUTS: [string, string][] = [
 
 export function ShortcutsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   return (
-    <Modal open={open} onClose={onClose} title="Pintasan papan tombol" size={400}>
+    <Modal open={open} onClose={onClose} title="Pintasan papan tombol" size={320}>
       <dl className="flex flex-col gap-2">
         {SHORTCUTS.map(([kunci, arti]) => (
           <div key={kunci} className="flex items-center gap-3">

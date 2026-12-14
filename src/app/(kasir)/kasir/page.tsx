@@ -1,7 +1,10 @@
 import { redirect } from 'next/navigation'
+import type { Metadata } from 'next'
 import { readBatch, sql } from '@/lib/db'
 import { Register } from './_components/register'
 import type { GridProduct, KasirSettings } from './_components/cart'
+
+export const metadata: Metadata = { title: 'Kasir' }
 
 interface SettingsRow {
   nama_toko: string

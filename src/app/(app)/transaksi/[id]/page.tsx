@@ -13,7 +13,7 @@ import { METODE_LABEL } from '@/lib/receipt'
 import { getReceipt, getSaleDetail } from '@/lib/sales-read'
 import { VoidDialog } from './_components/void-dialog'
 
-export const metadata: Metadata = { title: 'Transaksi' }
+export const metadata: Metadata = { title: 'Detail transaksi' }
 
 const KASBON_TONE: Record<string, { tone: BadgeTone; label: string }> = {
   aktif: { tone: 'primary', label: 'Aktif' },
@@ -132,7 +132,7 @@ export default async function TransaksiDetailPage({
                         </td>
                         <td className="px-3 text-right text-ink tabular-nums">{l.qty}</td>
                         <td className="px-3 text-right tabular-nums">{formatRupiah(l.hargaJual)}</td>
-                        <td className="px-3 text-right text-ink-muted tabular-nums">
+                        <td className="px-3 text-right text-ink tabular-nums">
                           {formatRupiah(l.hargaModal)}
                         </td>
                         <td className="px-3 text-right font-medium text-ink tabular-nums">

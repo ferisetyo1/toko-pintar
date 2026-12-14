@@ -17,7 +17,7 @@ export type FieldProps = {
   children: ReactNode;
 };
 
-/** Visible 14/500 label, hint or error (error wins), aria wiring on the control. */
+/** Visible 14/500 label, hint and error (both can show), aria wiring on the control. */
 export function Field({
   label,
   hint,
@@ -29,7 +29,7 @@ export function Field({
 }: FieldProps) {
   const hintId = hint ? `${htmlFor}-hint` : undefined;
   const errorId = error ? `${htmlFor}-error` : undefined;
-  const describedBy = errorId ?? hintId;
+  const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
 
   const control =
     isValidElement(children)
@@ -51,13 +51,16 @@ export function Field({
         ) : null}
       </label>
       {control}
+      {/* A hint carries data (e.g. "Sisa kasbon Rp…"), so it stays visible
+          while an error is shown instead of being replaced by it. */}
+      {hint ? (
+        <p id={hintId} className="text-xs text-ink-muted">
+          {hint}
+        </p>
+      ) : null}
       {error ? (
         <p id={errorId} role="alert" className="text-xs text-danger-ink">
           {error}
-        </p>
-      ) : hint ? (
-        <p id={hintId} className="text-xs text-ink-muted">
-          {hint}
         </p>
       ) : null}
     </div>

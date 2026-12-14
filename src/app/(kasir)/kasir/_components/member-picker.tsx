@@ -33,6 +33,9 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
   const [loading, setLoading] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const inputRef = useRef<HTMLInputElement>(null)
+  const rowRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   useEffect(() => {
     if (!open) return
@@ -57,7 +60,10 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false)
     }
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key !== 'Escape') return
+      setOpen(false)
+      // The popover owns focus while open; hand it back to the trigger.
+      triggerRef.current?.focus()
     }
     document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
@@ -71,6 +77,11 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
     onChange(member)
     setOpen(false)
     setQ('')
+    triggerRef.current?.focus()
+  }
+
+  function pindah(i: number) {
+    rowRefs.current[i]?.focus()
   }
 
   return (
@@ -85,6 +96,7 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
           <button
             type="button"
             aria-label="Tanpa member"
+            ref={triggerRef}
             disabled={disabled}
             onClick={() => onChange(null)}
             className="inline-flex size-5 shrink-0 items-center justify-center rounded-sm text-ink-muted hover:bg-surface-3 hover:text-ink disabled:opacity-45"
@@ -95,6 +107,7 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
       ) : (
         <button
           type="button"
+          ref={triggerRef}
           disabled={disabled}
           aria-haspopup="dialog"
           aria-expanded={open}
@@ -111,12 +124,13 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
         <div
           role="dialog"
           aria-label="Pilih member"
-          className="absolute top-full left-0 z-40 mt-1 w-[300px] rounded-md border border-border bg-surface shadow-popover"
+          className="absolute top-full left-0 z-40 mt-1 w-[320px] max-w-full rounded-md border border-border bg-surface shadow-popover"
         >
           <div className="border-b border-border-subtle p-2">
             <Input
               size={32}
               autoFocus
+              ref={inputRef}
               value={q}
               placeholder="Cari nama atau telepon"
               aria-label="Cari member"
@@ -125,16 +139,32 @@ export function MemberPicker({ value, onChange, disabled = false, compact = fals
                 if (e.key === 'Enter' && rows[0]) {
                   e.preventDefault()
                   pilih(rows[0])
+                } else if (e.key === 'ArrowDown') {
+                  e.preventDefault()
+                  pindah(0)
                 }
               }}
             />
           </div>
           <ul className="max-h-64 overflow-y-auto py-1">
-            {rows.map((r) => (
+            {rows.map((r, i) => (
               <li key={r.id}>
                 <button
                   type="button"
+                  ref={(el) => {
+                    rowRefs.current[i] = el
+                  }}
                   onClick={() => pilih(r)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'ArrowDown') {
+                      e.preventDefault()
+                      pindah(i + 1)
+                    } else if (e.key === 'ArrowUp') {
+                      e.preventDefault()
+                      if (i === 0) inputRef.current?.focus()
+                      else pindah(i - 1)
+                    }
+                  }}
                   className="flex w-full items-center gap-2 px-2 py-1.5 text-left hover:bg-surface-2"
                 >
                   <span className="min-w-0 flex-1">

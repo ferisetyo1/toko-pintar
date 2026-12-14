@@ -111,6 +111,7 @@ export function CreateKasbonModal({ members }: { members: MemberOption[] }) {
     if (Object.keys(next).length > 0) {
       setErrors(next)
       setFormError(null)
+      document.getElementById(next.pelangganId ? 'kasbon-member' : 'kasbon-nominal')?.focus()
       return
     }
     setErrors({})

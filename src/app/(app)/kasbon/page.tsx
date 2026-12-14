@@ -142,7 +142,7 @@ export default async function KasbonPage({
                 <Link
                   key={s}
                   href={href({ ...filters, status: s === 'aktif' ? undefined : s, page: undefined })}
-                  aria-current={active ? 'page' : undefined}
+                  aria-current={active ? "true" : undefined}
                   className={cn(
                     'inline-flex h-7 items-center rounded-sm border px-2.5 text-sm capitalize',
                     active

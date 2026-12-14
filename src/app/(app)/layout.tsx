@@ -7,6 +7,7 @@ import { ToastProvider } from "@/components/ui/toast";
 import { Sidebar } from "./_components/shell/sidebar";
 import { TopBar } from "./_components/shell/top-bar";
 import { SkipLink } from "./_components/shell/skip-link";
+import { FocusMain } from "./_components/shell/focus-main";
 
 interface ShellRow {
   kas: string;
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     <ToastProvider>
       <div className="flex h-dvh min-w-0 overflow-hidden bg-bg">
         <SkipLink />
+        <FocusMain />
         <Sidebar
           shopName={shopName}
           badges={{ transaksi: shell.transaksi, stok: shell.stok, kasbon: shell.kasbon }}

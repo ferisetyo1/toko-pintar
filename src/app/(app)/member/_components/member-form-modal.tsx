@@ -45,8 +45,12 @@ export function MemberFormModal({
       onClose();
       return;
     }
-    if (res.fieldErrors && Object.keys(res.fieldErrors).length > 0) setErrors(res.fieldErrors);
-    else setMessage(res.error);
+    if (res.fieldErrors && Object.keys(res.fieldErrors).length > 0) {
+      setErrors(res.fieldErrors);
+      // AC 4: focus the first field the server rejected.
+      const first = ["nama", "telepon", "catatan"].find((k) => res.fieldErrors?.[k]);
+      if (first) document.getElementById(`member-${first}`)?.focus();
+    } else setMessage(res.error);
   }
 
   return (

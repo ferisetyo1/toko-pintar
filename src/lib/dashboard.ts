@@ -106,13 +106,14 @@ export async function getDashboard(): Promise<Dashboard> {
 
   const [hari, seri, stok, kas, trx, kasbon] = (await readBatch([
     // 1 — today: omzet, transaction count (selesai + void), laba, and yesterday
-    //     for the delta. `laba = (subtotal - diskon) - Σ qty × harga_modal`
-    //     (frozen HPP, architecture §4/§9.2); PPN is not profit.
+    //     for the delta. `laba = Σ total − Σ qty × harga_modal` (frozen HPP),
+    //     the same definition `/laporan` uses (spec "HPP"), so both screens
+    //     agree on a PPN-enabled day.
     sql`with t as (
           select coalesce(sum(total) filter (where status = 'selesai'), 0)::bigint as omzet,
                  count(*) filter (where status = 'selesai')::int as trx_selesai,
                  count(*) filter (where status = 'void')::int as trx_void,
-                 coalesce(sum(subtotal - diskon) filter (where status = 'selesai'), 0)::bigint
+                 coalesce(sum(total) filter (where status = 'selesai'), 0)::bigint
                    - coalesce((
                        select sum(l.qty * l.harga_modal)
                          from sale_lines l

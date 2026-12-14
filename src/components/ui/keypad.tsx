@@ -19,7 +19,7 @@ export function Keypad({ onDigit, onBackspace, onClear, onEnter, disabled = fals
     "inline-flex h-11 items-center justify-center rounded-full border border-border bg-surface text-md font-medium text-ink transition-colors duration-[120ms] ease-out hover:bg-surface-2 active:bg-surface-3 disabled:cursor-not-allowed disabled:opacity-45";
 
   return (
-    <div className={cn("grid grid-cols-3 gap-1.5", className)} aria-label="Keypad PIN">
+    <div className={cn("grid grid-cols-3 gap-1.5", className)} role="group" aria-label="Keypad PIN">
       {DIGITS.map((d) => (
         <button
           key={d}

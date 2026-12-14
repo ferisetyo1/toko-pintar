@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { cn } from "./cn";
 import { IconButton } from "./icon-button";
 
-const MAX_W = { 400: "max-w-[400px]", 440: "max-w-[440px]", 480: "max-w-[480px]", 560: "max-w-[560px]", 720: "max-w-[720px]" } as const;
+const MAX_W = { 320: "max-w-[320px]", 400: "max-w-[400px]", 440: "max-w-[440px]", 480: "max-w-[480px]", 560: "max-w-[560px]", 720: "max-w-[720px]" } as const;
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -21,6 +21,11 @@ export type ModalProps = {
   children: ReactNode;
 };
 
+/**
+ * Focus trap, scroll lock, `Esc`, restore-focus (design §8.2). The first focus
+ * goes to `[autofocus]` when the body sets one (payment → tender, discount →
+ * amount), else to the first control in the body — never to the close button.
+ */
 export function Modal({
   open,
   onClose,
@@ -33,8 +38,9 @@ export function Modal({
   children,
 }: ModalProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const titleId = "tp-modal-title";
+  const titleId = useId();
 
+  // Mount/unmount only: lock the page and move/restore focus.
   useEffect(() => {
     if (!open) return;
     const previous = document.activeElement as HTMLElement | null;
@@ -42,8 +48,25 @@ export function Modal({
     document.body.style.overflow = "hidden";
 
     const panel = panelRef.current;
-    const first = panel?.querySelector<HTMLElement>(FOCUSABLE);
-    first?.focus();
+    // React already focused an `autoFocus` field inside the panel; never steal it.
+    if (panel && !panel.contains(document.activeElement)) {
+      const nodes = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
+        (n) => n.offsetParent !== null,
+      );
+      const firstBody = nodes.find((n) => !n.closest("[data-modal-chrome]"));
+      (firstBody ?? nodes[0])?.focus();
+    }
+
+    return () => {
+      document.body.style.overflow = bodyOverflow;
+      previous?.focus();
+    };
+  }, [open]);
+
+  // Behaviour: trap `Tab`, close on `Esc` (suppressed while a mutation is in flight).
+  useEffect(() => {
+    if (!open) return;
+    const panel = panelRef.current;
 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === "Escape" && closeOnEsc && !submitting) {
@@ -68,11 +91,7 @@ export function Modal({
     }
 
     document.addEventListener("keydown", onKeyDown);
-    return () => {
-      document.removeEventListener("keydown", onKeyDown);
-      document.body.style.overflow = bodyOverflow;
-      previous?.focus();
-    };
+    return () => document.removeEventListener("keydown", onKeyDown);
   }, [open, closeOnEsc, submitting, onClose]);
 
   if (!open) return null;
@@ -88,11 +107,11 @@ export function Modal({
       />
       <div
         className={cn(
-          "relative flex w-full flex-col bg-surface shadow-overlay",
+          "relative flex max-h-[calc(100dvh-16px)] w-full flex-col overflow-hidden bg-surface shadow-overlay",
           side === "right"
             ? cn("ml-auto h-full animate-[tp-slide_180ms_ease-out] rounded-l-lg", MAX_W[size])
             : cn(
-                "m-auto max-h-[calc(100dvh-32px)] animate-[tp-pop_120ms_ease-out] rounded-lg",
+                "m-auto animate-[tp-pop_180ms_ease-out] rounded-lg",
                 MAX_W[size],
               ),
         )}
@@ -101,7 +120,10 @@ export function Modal({
         aria-labelledby={titleId}
         ref={panelRef}
       >
-        <header className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle px-4">
+        <header
+          data-modal-chrome=""
+          className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-border-subtle px-4"
+        >
           <h2 id={titleId} className="truncate text-lg font-semibold text-ink">
             {title}
           </h2>
@@ -113,7 +135,7 @@ export function Modal({
             disabled={submitting}
           />
         </header>
-        <div className="min-h-0 flex-1 overflow-y-auto p-4">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4">{children}</div>
         {footer ? (
           <footer className="flex shrink-0 items-center justify-end gap-2 border-t border-border-subtle p-3">
             {footer}

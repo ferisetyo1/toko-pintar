@@ -16,7 +16,6 @@ dbTest('opname writes one koreksi whose delta is the counted minus the cached st
       produkId: p,
       counted: 7,
       keterangan: 'Hitung ulang rak',
-      actor: 'uji',
     })
     assert.equal(kurang.delta, -3, 'delta = counted − stok')
 
@@ -33,7 +32,7 @@ dbTest('opname writes one koreksi whose delta is the counted minus the cached st
     assert.equal(mov[0].keterangan, 'Hitung ulang rak')
     assert.equal((produkRows as any[])[0].stok, 7, 'cache mengikuti hitung fisik')
 
-    const lebih = await adjustStock({ produkId: p, counted: 9, keterangan: 'Koreksi naik', actor: 'uji' })
+    const lebih = await adjustStock({ produkId: p, counted: 9, keterangan: 'Koreksi naik' })
     assert.equal(lebih.delta, 2, 'koreksi bisa menambah')
     const stok = await stokProduk([p])
     assert.equal(stok[p].stok, 9)
@@ -48,7 +47,7 @@ dbTest('opname writes no movement when the count matches the cache', async () =>
     const { adjustStock } = await lib<StockMod>('stock')
     const p = await buatProduk(run, { stok: 10 })
 
-    const sama = await adjustStock({ produkId: p, counted: 10, keterangan: 'Cocok', actor: 'uji' })
+    const sama = await adjustStock({ produkId: p, counted: 10, keterangan: 'Cocok' })
     assert.equal(sama.delta, 0)
 
     const [movRows, produkRows] = await baca([

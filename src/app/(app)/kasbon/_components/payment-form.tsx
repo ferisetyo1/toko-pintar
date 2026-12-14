@@ -97,12 +97,9 @@ export function PaymentForm({
 
       <p className="flex items-center justify-between gap-2 text-xs text-ink-muted">
         <span id="sisa-setelah">Sisa setelah:</span>
-        <span
-          className="font-medium text-ink tabular-nums"
-          aria-live="polite"
-          aria-atomic="true"
-          aria-describedby="sisa-setelah"
-        >
+        {/* Static preview: the two live regions here are the save result and the
+            error, so this amount never announces (design §9: two per screen). */}
+        <span className="font-medium text-ink tabular-nums" aria-describedby="sisa-setelah">
           {formatRupiah(sisaSetelah)}
         </span>
       </p>

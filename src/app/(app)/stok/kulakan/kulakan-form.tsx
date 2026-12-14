@@ -280,8 +280,9 @@ export function KulakanForm({
                         <span className="font-medium text-ink">{p.nama}</span>{" "}
                         <span className="font-mono text-2xs text-ink-subtle">{p.sku}</span>
                       </span>
-                      <span className="shrink-0 text-2xs text-ink-muted tabular-nums">
-                        {p.stok} {p.satuan} · {formatRupiah(p.hargaModal)}
+                      <span className="shrink-0 text-2xs tabular-nums">
+                        <span className="text-ink-muted">{`${p.stok} ${p.satuan} · `}</span>
+                        <span className="font-medium text-ink">{formatRupiah(p.hargaModal)}</span>
                       </span>
                     </button>
                   </li>
@@ -351,14 +352,10 @@ export function KulakanForm({
                             <span className="text-2xs text-ink-muted">
                               {line.satuan}
                               {qtyError ? (
-                                <span role="alert" className="ml-2 text-danger-ink">
-                                  Qty minimal 1
-                                </span>
+                                <span className="ml-2 text-danger-ink">Qty minimal 1</span>
                               ) : null}
                               {hargaError ? (
-                                <span role="alert" className="ml-2 text-danger-ink">
-                                  Harga tidak valid
-                                </span>
+                                <span className="ml-2 text-danger-ink">Harga tidak valid</span>
                               ) : null}
                             </span>
                           </div>

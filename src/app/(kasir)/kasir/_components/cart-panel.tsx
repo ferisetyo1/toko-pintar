@@ -66,6 +66,8 @@ export function CartPanel({
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
+        {/* Line shortcuts (+ / - / Delete) ride on the whole list, so the row
+            itself is not a tab stop: the tab path stays −, qty, + (design §8.1). */}
         {kosong ? (
           <div className="flex h-full flex-col items-center justify-center gap-1 px-6 py-8 text-center">
             <Icon name="shopping-cart" size={20} className="text-ink-subtle" />
@@ -73,26 +75,30 @@ export function CartPanel({
             <p className="text-xs text-ink-muted">Scan atau ketik nama produk</p>
           </div>
         ) : (
-          <ul>
+          <ul
+            onKeyDown={(e) => {
+              const li = (e.target as HTMLElement).closest<HTMLElement>('li[data-produk]')
+              if (!li) return
+              const produkId = li.dataset.produk as string
+              const qty = Number(li.dataset.qty)
+              if (e.key === '+' || e.key === '=') {
+                e.preventDefault()
+                onQty(produkId, qty + 1)
+              } else if (e.key === '-') {
+                e.preventDefault()
+                onQty(produkId, qty - 1)
+              } else if (e.key === 'Delete' || e.key === 'Backspace') {
+                e.preventDefault()
+                onRemove(produkId)
+              }
+            }}
+          >
             {cart.lines.map((line) => (
               <li
                 key={line.produkId}
+                data-produk={line.produkId}
+                data-qty={line.qty}
                 aria-label={`${line.nama}, ${line.qty} ${line.satuan}`}
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  const target = e.target as HTMLElement
-                  if (target.tagName === 'INPUT' || target.tagName === 'BUTTON') return
-                  if (e.key === '+' || e.key === '=') {
-                    e.preventDefault()
-                    onQty(line.produkId, line.qty + 1)
-                  } else if (e.key === '-') {
-                    e.preventDefault()
-                    onQty(line.produkId, line.qty - 1)
-                  } else if (e.key === 'Delete' || e.key === 'Backspace') {
-                    e.preventDefault()
-                    onRemove(line.produkId)
-                  }
-                }}
                 className="flex min-h-14 flex-col justify-center gap-0.5 border-b border-border-subtle px-3 py-2"
               >
                 <div className="flex items-baseline justify-between gap-2">

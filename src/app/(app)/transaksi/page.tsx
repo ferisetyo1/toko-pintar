@@ -85,7 +85,7 @@ export default async function TransaksiPage({
               <Link
                 key={chip.key}
                 href={salesHref({ ...filters, range: chip.key, page: 1 })}
-                aria-current={active ? 'page' : undefined}
+                aria-current={active ? "true" : undefined}
                 className={cn(
                   'inline-flex h-7 items-center rounded-sm border px-2.5 text-sm whitespace-nowrap transition-colors duration-[120ms] ease-out',
                   active

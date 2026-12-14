@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
+import type { Metadata } from 'next'
 import { formatDateTime } from '@/lib/date'
 import { formatRupiah } from '@/lib/money'
 import { METODE_LABEL } from '@/lib/receipt'
@@ -11,6 +12,8 @@ import { CetakButton } from './_components/cetak-button'
 function uang(n: number): string {
   return formatRupiah(n).replace(/^(-?)Rp\s*/, '$1')
 }
+
+export const metadata: Metadata = { title: 'Struk' }
 
 function Garis() {
   return <hr className="my-2 border-0 border-t border-dashed border-ink-muted" />
@@ -35,7 +38,11 @@ export default async function StrukPage({
   const voided = status === 'void'
 
   return (
-    <main className="flex min-h-dvh flex-col items-center bg-bg py-6">
+    <main className="flex min-h-dvh flex-col items-center bg-bg py-6 print:bg-white">
+      {/* 58mm paper needs its own @page rule; a data attribute cannot change it. */}
+      {settings.strukLebar === '58' ? (
+        <style>{'@page { size: 58mm auto; margin: 3mm; }'}</style>
+      ) : null}
       <h1 className="sr-only">{`Struk ${sale.noStruk}`}</h1>
 
       <div className="tp-print-chrome mb-3 flex w-[320px] items-center justify-between gap-2">
@@ -92,7 +99,7 @@ export default async function StrukPage({
                 <tr key={`${l.namaProduk}-${i}`}>
                   <th scope="row" className="py-[3px] text-left align-top font-normal">
                     <span className="block break-words">{l.namaProduk}</span>
-                    <span className="block text-ink-muted">{`${l.qty} × ${uang(l.hargaJual)}`}</span>
+                    <span className="block text-ink">{`${l.qty} × ${uang(l.hargaJual)}`}</span>
                   </th>
                   <td className="py-[3px] text-right align-bottom tabular-nums">
                     {uang(l.subtotal)}

@@ -3,6 +3,7 @@
 // Every cache write happens next to its movement, in one batch (ADR 0003).
 import { randomUUID } from 'node:crypto'
 import { AppError, dbError, runBatch, sql } from './db'
+import { businessDate } from './date'
 import type { ProductRow } from './products'
 
 export interface MovementRow {
@@ -88,8 +89,6 @@ export async function adjustStock(i: {
   produkId: string
   counted: number
   keterangan: string
-  /** Session actor label; the ledger has no actor column (per-shop attribution). */
-  actor: string
 }): Promise<{ delta: number }> {
   try {
     const [, rows] = await runBatch(
@@ -131,6 +130,7 @@ export async function createKulakan(
   }
   const kulakanId = randomUUID()
   const kasId = randomUUID()
+  const tanggal = businessDate()
   const produkIds = i.lines.map((l) => l.produkId)
   const qtys = i.lines.map((l) => l.qty)
   const hargas = i.lines.map((l) => l.hargaSatuan)
@@ -163,7 +163,7 @@ export async function createKulakan(
                            'PRODUK_TIDAK_VALID')`,
       sql`insert into kas_entries
             (id, tanggal, arah, kategori, nominal, ref_type, ref_id, keterangan, idempotency_key)
-          select ${kasId}, (now() at time zone 'Asia/Jakarta')::date, 'keluar', 'kulakan',
+          select ${kasId}, ${tanggal}::date, 'keluar', 'kulakan',
                  sum(qty_delta * harga_modal_satuan)::int, 'kulakan', ${kulakanId},
                  ${i.catatan}, ${i.idempotencyKey}
             from stock_movements

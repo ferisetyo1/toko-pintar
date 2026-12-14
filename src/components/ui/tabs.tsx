@@ -12,10 +12,16 @@ export type TabsProps = {
   variant?: "underline" | "chip";
   scroll?: boolean;
   label?: string;
+  /** Set when a `#panel-<value>` element really exists (settings). */
+  panels?: boolean;
   className?: string;
 };
 
-/** One component, two skins: underline tabs and category chips. */
+/**
+ * One component, two skins: underline tabs and category chips. With `panels` it
+ * is a real tablist (a #panel-<value> exists); without one it is a radio group,
+ * because a tab that reveals no panel lies to a screen reader (design §9).
+ */
 export function Tabs({
   items,
   value,
@@ -23,6 +29,7 @@ export function Tabs({
   variant = "underline",
   scroll = false,
   label = "Tab",
+  panels = false,
   className,
 }: TabsProps) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -45,7 +52,7 @@ export function Tabs({
 
   return (
     <div
-      role="tablist"
+      role={panels ? "tablist" : "radiogroup"}
       aria-label={label}
       className={cn(
         "flex items-center gap-1.5",
@@ -61,10 +68,11 @@ export function Tabs({
             ref={(el) => {
               refs.current[i] = el;
             }}
-            role="tab"
+            role={panels ? "tab" : "radio"}
             type="button"
-            aria-selected={selected}
-            aria-controls={`panel-${item.value}`}
+            aria-selected={panels ? selected : undefined}
+            aria-checked={panels ? undefined : selected}
+            aria-controls={panels && selected ? `panel-${item.value}` : undefined}
             tabIndex={selected ? 0 : -1}
             disabled={item.disabled}
             onClick={() => onChange(item.value)}
@@ -79,7 +87,7 @@ export function Tabs({
                       : "border-transparent text-ink-muted hover:text-ink",
                   )
                 : cn(
-                    "h-7 rounded-sm border px-2.5",
+                    "h-7 rounded-sm border px-2.5 [@media(pointer:coarse)]:h-11",
                     selected
                       ? "border-primary-soft bg-primary-soft font-medium text-primary-ink"
                       : "border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-2",

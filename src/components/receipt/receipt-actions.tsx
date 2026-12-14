@@ -3,7 +3,7 @@
 // Receipt delivery (design §13.3, architecture §9.4): browser print, an ESC/POS
 // thermal printer over Web Bluetooth, and a `wa.me` link. Print is always the
 // fallback; Bluetooth degrades to an inline, plain-Indonesian error.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { Button } from '@/components/ui/button'
 import { Icon, type IconName } from '@/components/ui/icon'
 import { IconButton } from '@/components/ui/icon-button'
@@ -65,15 +65,35 @@ export type ReceiptActionsProps = {
 
 export function ReceiptActions({ sale, settings, variant = 'panel' }: ReceiptActionsProps) {
   const [btOpen, setBtOpen] = useState(false)
+  // `navigator` is absent on the server: assume supported, correct on hydration.
+  const btSupported = useSyncExternalStore(
+    () => () => {},
+    () => bluetooth() !== undefined,
+    () => true,
+  )
   const wa = waHref(sale.member?.telepon, receiptText(sale, settings))
 
   function cetak() {
     window.open(`/struk/${sale.id}?auto=1`, '_blank', 'noopener')
   }
 
-  const tombol: { key: string; label: string; onClick: () => void; icon: IconName }[] = [
+  const tombol: {
+    key: string
+    label: string
+    onClick: () => void
+    icon: IconName
+    disabled?: boolean
+    title?: string
+  }[] = [
     { key: 'cetak', label: 'Cetak struk', onClick: cetak, icon: 'printer' },
-    { key: 'bluetooth', label: 'Bluetooth', onClick: () => setBtOpen(true), icon: 'printer' },
+    {
+      key: 'bluetooth',
+      label: 'Bluetooth',
+      onClick: () => setBtOpen(true),
+      icon: 'printer',
+      disabled: !btSupported,
+      title: btSupported ? undefined : 'Browser tidak mendukung Bluetooth',
+    },
   ]
 
   const sheet = btOpen ? (
@@ -95,6 +115,8 @@ export function ReceiptActions({ sale, settings, variant = 'panel' }: ReceiptAct
             size={28}
             variant="outline"
             onClick={t.onClick}
+            disabled={t.disabled}
+            title={t.title}
           />
         ))}
         <IconButton
@@ -122,6 +144,8 @@ export function ReceiptActions({ sale, settings, variant = 'panel' }: ReceiptAct
             size="lg"
             iconLeft={<Icon name={t.icon} size={16} />}
             onClick={t.onClick}
+            disabled={t.disabled}
+            title={t.title}
           >
             {t.label}
           </Button>

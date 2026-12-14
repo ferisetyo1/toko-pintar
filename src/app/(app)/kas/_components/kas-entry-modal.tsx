@@ -70,6 +70,7 @@ export function KasEntryModal({ open, onClose, kategoriMasuk, kategoriKeluar }: 
     if (!keterangan.trim()) fields.keterangan = 'Keterangan wajib diisi.'
     if (Object.keys(fields).length > 0) {
       setErrors(fields)
+      document.getElementById(fields.nominal ? 'kas-nominal' : 'kas-keterangan')?.focus()
       return
     }
     if (!keyRef.current) keyRef.current = crypto.randomUUID()

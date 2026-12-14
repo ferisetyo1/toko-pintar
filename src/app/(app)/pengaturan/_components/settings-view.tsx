@@ -98,9 +98,11 @@ export function SettingsView({
     document.getElementById(first)?.focus()
   }
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  async function submit(e: FormEvent<HTMLFormElement>, allow: boolean) {
     e.preventDefault()
-    if (saving) return
+    // The save button stays focusable (aria-disabled) so the state is announced;
+    // this guard is what actually blocks a no-op submit.
+    if (saving || !allow) return
     setSaving(true)
     setErrors({})
     try {
@@ -164,15 +166,17 @@ export function SettingsView({
         onChange={(value) => go(value as TabId)}
         variant="chip"
         label="Bagian pengaturan"
+        panels
       />
 
-      <div
+      <fieldset
         id={`panel-${tab}`}
         role="tabpanel"
         aria-label={TABS.find((t) => t.value === tab)?.label}
       >
+        <legend className="sr-only">{TABS.find((t) => t.value === tab)?.label}</legend>
         {tab === 'toko' ? (
-          <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+          <form onSubmit={(e) => submit(e, dirtyToko)} className="flex flex-col gap-3" noValidate>
             <Card title="Profil toko" dense>
               <div className="flex flex-col gap-3">
                 <Field label="Nama toko" htmlFor="namaToko" required error={errors.namaToko}>
@@ -312,7 +316,7 @@ export function SettingsView({
 
         {tab === 'akun' ? (
           <div className="flex flex-col gap-3">
-            <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+            <form onSubmit={(e) => submit(e, dirtyAkun)} className="flex flex-col gap-3" noValidate>
               <Card title="Operator" dense>
                 <Field
                   label="Nama kasir"
@@ -447,7 +451,7 @@ export function SettingsView({
             </p>
           </Card>
         ) : null}
-      </div>
+      </fieldset>
 
       {toast ? (
         <div className="fixed right-4 bottom-4 z-50">
@@ -461,8 +465,10 @@ export function SettingsView({
 function SaveBar({ dirty, saving }: { dirty: boolean; saving: boolean }) {
   return (
     <div className="sticky bottom-0 z-10 flex flex-wrap items-center justify-between gap-2 border-t border-border bg-bg/95 py-2 backdrop-blur-sm">
-      <p className="text-2xs text-ink-muted">Setiap perubahan berlaku pada transaksi berikutnya</p>
-      <Button type="submit" variant="primary" disabled={!dirty} loading={saving}>
+      <p className="text-2xs text-ink-muted" aria-live="polite">
+        {dirty ? 'Ada perubahan belum disimpan' : 'Belum ada perubahan'}
+      </p>
+      <Button type="submit" variant="primary" aria-disabled={!dirty || saving} loading={saving}>
         Simpan perubahan
       </Button>
     </div>

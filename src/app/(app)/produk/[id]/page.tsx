@@ -15,7 +15,7 @@ import { ArchiveProductButton } from "../_components/archive-product-button";
 import { ProductEditForm } from "../_components/product-edit-form";
 import { ProdukDetailSkeleton } from "../_components/produk-detail-skeleton";
 
-export const metadata: Metadata = { title: "Produk" };
+export const metadata: Metadata = { title: "Detail produk" };
 
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;

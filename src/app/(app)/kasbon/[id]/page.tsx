@@ -11,7 +11,7 @@ import { getKasbon, type KasbonStatus } from '@/lib/kasbon'
 import { PaymentForm } from '../_components/payment-form'
 import { WriteOffDialog } from '../_components/writeoff-dialog'
 
-export const metadata: Metadata = { title: 'Kasbon' }
+export const metadata: Metadata = { title: 'Detail kasbon' }
 
 const STATUS_TONE: Record<KasbonStatus, { tone: BadgeTone; label: string }> = {
   aktif: { tone: 'primary', label: 'Aktif' },
@@ -148,7 +148,9 @@ export default async function KasbonDetailPage({
             <p className="text-xl font-semibold text-ink tabular-nums">
               {formatRupiah(kasbon.sisa)}
             </p>
-            <p className="text-xs text-ink-muted">dari {formatRupiah(kasbon.nominalAwal)}</p>
+            <p className="text-xs text-ink-muted">
+              dari <span className="text-ink tabular-nums">{formatRupiah(kasbon.nominalAwal)}</span>
+            </p>
 
             <hr className="my-3 border-border-subtle" />
 

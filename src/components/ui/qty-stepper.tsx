@@ -37,6 +37,7 @@ export function QtyStepper({
         label={atMin && removeAtMin ? `Hapus ${label}` : `Kurangi ${label}`}
         size={size}
         variant={atMin && removeAtMin ? "danger" : "outline"}
+        className="[@media(pointer:coarse)]:size-11"
         disabled={disabled || (atMin && !removeAtMin)}
         onClick={() => {
           if (atMin) {
@@ -51,7 +52,6 @@ export function QtyStepper({
           "text-center text-sm font-medium text-ink tabular-nums",
           size === 32 ? "min-w-9" : "min-w-7",
         )}
-        aria-live="polite"
       >
         {value}
       </span>
@@ -60,6 +60,7 @@ export function QtyStepper({
         label={`Tambah ${label}`}
         size={size}
         variant="outline"
+        className="[@media(pointer:coarse)]:size-11"
         disabled={disabled || atMax}
         onClick={() => onChange(value + 1)}
       />

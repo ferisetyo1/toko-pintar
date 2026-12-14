@@ -20,10 +20,10 @@ export async function adjustStock(input: {
   counted: number | string
   keterangan?: string
 }): Promise<ActionResult<{ delta: number }>> {
-  const session = await requireSession()
+  await requireSession()
   const produkId = uuid(input?.produkId, 'produkId')
   const counted = int(input?.counted, { field: 'counted', min: 0, max: 1_000_000 })
-  const keterangan = text(input?.keterangan ?? '', { field: 'keterangan', max: 200, min: 0 })
+  const keterangan = text(input?.keterangan ?? '', { field: 'keterangan', max: 200, min: 8 })
   if (!produkId.ok || !counted.ok || !keterangan.ok) {
     return {
       ok: false,
@@ -32,14 +32,12 @@ export async function adjustStock(input: {
       fieldErrors: fieldsOf(produkId, counted, keterangan),
     }
   }
-  if (!produkId.ok || !counted.ok) return { ok: false, error: 'Periksa jumlah fisik.', code: 'VALIDASI' }
 
   try {
     const result = await adjust({
       produkId: produkId.value,
       counted: counted.value,
-      keterangan: keterangan.ok ? keterangan.value : '',
-      actor: session.actor,
+      keterangan: keterangan.value,
     })
     revalidatePath(`/produk/${produkId.value}`)
     revalidatePath('/produk')
