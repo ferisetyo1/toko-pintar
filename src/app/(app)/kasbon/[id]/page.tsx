@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { PageHeader } from '@/components/ui/page-header'
@@ -25,6 +26,7 @@ export default async function KasbonDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAccess('kasbon')
   const { id } = await params
   const kasbon = await getKasbon(id)
   if (!kasbon) notFound()

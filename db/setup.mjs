@@ -21,8 +21,8 @@ const wantVerify = args.has('--verify')
 const wantReset = args.has('--reset')
 
 /**
- * Delete-only reset: the shop row (and its PIN) survives, so the owner can drop
- * the demo dataset without re-running /setup. Child tables first, one statement
+ * Delete-only reset: the shop row, its PIN and the users survive, so the
+ * owner can drop the demo dataset without re-running /setup or losing access. Child tables first, one statement
  * per table so a failure names the table that blocked it.
  */
 async function reset(sql) {
@@ -321,6 +321,22 @@ async function verify(sql) {
     (await one('select count(*)::int as n from products where not arsip')).n,
   )
   add('produk aktif ≥ 40', produk >= 40, `${produk} produk aktif`)
+
+  const pemilik = Number(
+    (await one(`select count(*)::int as n from users where role = 'pemilik' and not arsip`)).n,
+  )
+  add('minimal satu pemilik aktif', pemilik >= 1, `${pemilik} pemilik`)
+
+  const pinGanda = Number(
+    (
+      await one(`select count(*)::int as n from (
+                   select pin_index from users
+                    where pin_index is not null and not arsip
+                    group by pin_index having count(*) > 1
+                 ) d`)
+    ).n,
+  )
+  add('tidak ada pin_index ganda', pinGanda === 0, `${pinGanda} PIN dipakai bersama`)
 
   const margin = Number(
     (

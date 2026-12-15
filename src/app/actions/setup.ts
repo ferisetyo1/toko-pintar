@@ -36,8 +36,12 @@ export async function setupShop(input: {
   }
 
   try {
-    await insertShop({ namaToko: nama.value, kasirNama: 'pemilik', pinHash: await hashPin(pin.value) })
-    await startSession('pemilik')
+    const owner = await insertShop({
+      namaToko: nama.value,
+      kasirNama: 'pemilik',
+      pinHash: await hashPin(pin.value),
+    })
+    await startSession(owner)
   } catch (e) {
     if (e instanceof AppError) return { ok: false, error: e.message, code: e.code }
     throw e

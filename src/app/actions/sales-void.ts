@@ -4,7 +4,7 @@
 // The typed `no_struk` and the reason are re-verified server-side; a stale page
 // cannot void a sale with a different number.
 import { revalidatePath } from 'next/cache'
-import { requireSession } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { dbError } from '@/lib/db'
 import { voidSale as voidSaleRow, type VoidSaleResult } from '@/lib/sales-void'
 import { fieldsOf, text, uuid, type ActionResult } from '@/lib/validate'
@@ -16,7 +16,8 @@ export async function voidSale(input: {
   alasan: string
   konfirmasi: string
 }): Promise<ActionResult<VoidSaleResult>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
 
   const id = uuid(input?.id, 'id')
   const alasan = text(input?.alasan, { field: 'alasan', min: 8, max: 200 })

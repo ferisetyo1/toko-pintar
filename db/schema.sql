@@ -224,3 +224,31 @@ select p.id            as produk_id,
 from products p
 left join stock_movements m on m.produk_id = p.id
 group by p.id, p.nama, p.arsip, p.stok;
+
+-- Users (ADR 0005). One row per person who can log in; `pin_index` is an HMAC
+-- of the PIN so login is one indexed read, and `pin_hash` is still the proof.
+create table if not exists users (
+  id            text primary key,
+  nama          text not null check (length(trim(nama)) between 1 and 40),
+  role          text not null check (role in ('pemilik', 'admin', 'kasir')),
+  pin_hash      text not null,
+  pin_index     text,
+  arsip         boolean not null default false,
+  last_login_at timestamptz,
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now()
+);
+create unique index if not exists users_nama_aktif_uniq
+  on users (lower(nama)) where not arsip;
+create unique index if not exists users_pin_index_uniq
+  on users (pin_index) where pin_index is not null;
+create index if not exists users_role_aktif_idx on users (role) where not arsip;
+
+-- 0.1.0 upgrade: the shop PIN becomes the first owner. `pin_index` stays null
+-- until that person logs in (scrypt cannot be reversed), so the login action
+-- also scans legacy rows once and backfills the index.
+insert into users (id, nama, role, pin_hash, pin_index)
+select gen_random_uuid()::text, a.kasir_nama, 'pemilik', a.pin_hash, null
+  from app_settings a
+ where a.id = 'toko'
+   and not exists (select 1 from users);

@@ -1,6 +1,6 @@
 # Toko Pintar
 
-POS + pembukuan untuk warung: kasir cepat, stok yang bisa diaudit, kas laci yang selalu cocok, kasbon pelanggan, dan laporan harian. Satu toko, satu operator, dipakai dari browser HP atau laptop.
+POS + pembukuan untuk warung: kasir cepat, stok yang bisa diaudit, kas laci yang selalu cocok, kasbon pelanggan, dan laporan harian. Satu toko, beberapa pengguna berperan (pemilik, admin, kasir), dipakai dari browser HP atau laptop.
 
 ## Fitur
 
@@ -29,6 +29,25 @@ npm run dev
 
 Buka `http://localhost:3000` → `/setup` untuk membuat toko dan PIN pertama.
 
+### Peran
+
+Login tetap **PIN saja**: sistem mencari pengguna aktif yang PIN-nya cocok, jadi
+tidak ada username yang harus dihafal di meja kasir. Satu PIN hanya boleh dipakai
+satu pengguna aktif.
+
+| Area | pemilik | admin | kasir |
+| --- | :---: | :---: | :---: |
+| Kasir, transaksi (lihat), produk (lihat), stok (lihat) | ✓ | ✓ | ✓ |
+| Kasbon, member | ✓ | ✓ | ✓ |
+| Dashboard, void, tulis produk, kulakan/opname, kas, laporan | ✓ | ✓ | — |
+| Pengaturan toko/struk, kelola pengguna | ✓ | — | — |
+| Ganti PIN sendiri (`/pengaturan?tab=akun`) | ✓ | ✓ | ✓ |
+
+Pemilik mengelola pengguna di `/pengaturan?tab=pengguna`: tambah, ubah nama/peran,
+reset PIN, arsipkan. Minimal satu pemilik aktif harus ada, dan pemilik tidak bisa
+mengarsipkan akunnya sendiri. Instalasi 0.1.0 otomatis mendapat satu pengguna
+`pemilik` dengan PIN lamanya saat `npm run db:setup` dijalankan.
+
 ### Environment
 
 | Variabel | Wajib | Keterangan |
@@ -47,7 +66,7 @@ Buka `http://localhost:3000` → `/setup` untuk membuat toko dan PIN pertama.
 | `npm run db:setup` | Terapkan `db/schema.sql` (idempoten). |
 | `npm run db:seed` | Isi ulang data contoh (tidak menyentuh baris `app_settings`). |
 | `npm run db:verify` | Cek rekonsiliasi stok, kas, dan penomoran struk. |
-| `npm run db:reset` | Kosongkan semua tabel kecuali `app_settings` (toko + PIN tetap). Pakai sebelum toko dipakai sungguhan. |
+| `npm run db:reset` | Kosongkan data contoh; `app_settings` dan `users` (toko + pengguna) tetap. Pakai sebelum toko dipakai sungguhan. |
 
 ## Struktur
 

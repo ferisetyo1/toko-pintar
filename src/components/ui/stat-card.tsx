@@ -5,6 +5,7 @@ import { cn } from "./cn";
 export type StatCardProps = {
   label: string;
   value: ReactNode;
+  /** Kept for call sites from 0.1.0; the card always renders 30px now. */
   size?: 28 | 34;
   delta?: string;
   deltaDir?: "up" | "down" | "none";
@@ -14,10 +15,10 @@ export type StatCardProps = {
   className?: string;
 };
 
+/** KPI card: 20px padding, 13px label, 30px figure, 12px note (design V4). */
 export function StatCard({
   label,
   value,
-  size = 28,
   delta,
   deltaDir = "none",
   hint,
@@ -27,21 +28,14 @@ export function StatCard({
 }: StatCardProps) {
   const body = (
     <>
-      <p className="text-2xs font-medium tracking-[0.04em] text-ink-muted uppercase">{label}</p>
+      <p className="truncate text-sm text-ink-muted">{label}</p>
       {loading ? (
         <div className="mt-2 h-8 w-24 animate-pulse rounded-sm bg-surface-3" aria-hidden="true" />
       ) : (
-        <p
-          className={cn(
-            "truncate font-semibold tabular-nums text-ink",
-            size === 34 ? "text-2xl" : "text-xl",
-          )}
-        >
-          {value}
-        </p>
+        <p className="mt-1 truncate text-2xl font-semibold tabular-nums text-ink">{value}</p>
       )}
       {delta || hint ? (
-        <p className="mt-0.5 flex items-center gap-1 text-2xs text-ink-muted">
+        <p className="mt-1 flex items-center gap-1 text-xs text-ink-subtle">
           {delta ? (
             <span
               className={cn(
@@ -60,7 +54,7 @@ export function StatCard({
   );
 
   const classes = cn(
-    "min-w-0 rounded-md border border-border bg-surface p-4",
+    "min-w-0 rounded-md border border-border bg-surface p-5",
     href && "transition-colors duration-[120ms] ease-out hover:border-border-strong",
     className,
   );

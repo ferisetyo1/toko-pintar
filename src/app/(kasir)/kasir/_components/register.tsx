@@ -31,6 +31,8 @@ export type RegisterProps = {
   produk: GridProduct[]
   kategori: { id: string; nama: string }[]
   settings: KasirSettings
+  /** Set when a role guard bounced the user here (/kasir?ditolak=1). */
+  ditolak?: boolean
 }
 
 type Sheet = null | 'bayar' | 'diskon' | 'bantuan'
@@ -48,7 +50,7 @@ function kunciBaru(): string {
   })
 }
 
-export function Register({ produk, kategori, settings }: RegisterProps) {
+export function Register({ produk, kategori, settings, ditolak = false }: RegisterProps) {
   const router = useRouter()
   const toast = useToast()
   const [cart, dispatch] = useReducer(cartReducer, EMPTY_CART)
@@ -200,6 +202,15 @@ export function Register({ produk, kategori, settings }: RegisterProps) {
     <>
       <main className="flex min-h-0 min-w-0 flex-col overflow-hidden bg-bg">
         <h1 className="sr-only">Kasir</h1>
+
+        {ditolak ? (
+          <p
+            role="status"
+            className="mx-3 mt-2 rounded-[10px] border border-warning-soft bg-warning-soft px-3 py-2 text-sm text-warning-ink"
+          >
+            Peran Anda tidak membuka halaman ini.
+          </p>
+        ) : null}
 
         <div className="flex shrink-0 flex-col gap-2 px-3 pt-3">
           <CategoryChips

@@ -25,7 +25,7 @@ const VARIANT: Record<ButtonVariant, string> = {
 const SIZE = {
   sm: "h-7 px-2.5 text-xs",
   md: "h-8 px-3 text-sm",
-  lg: "h-10 px-4 text-sm",
+  lg: "h-9 px-4 text-sm",
 } as const;
 
 export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -57,7 +57,7 @@ export function Button({
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-1 rounded-sm font-medium transition-colors duration-[120ms] ease-out",
+        "inline-flex shrink-0 items-center justify-center gap-1 rounded-[10px] font-medium transition-colors duration-[120ms] ease-out",
         "disabled:cursor-not-allowed disabled:opacity-45",
         VARIANT[variant],
         SIZE[size],

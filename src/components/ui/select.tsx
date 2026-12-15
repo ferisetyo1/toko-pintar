@@ -2,7 +2,7 @@ import type { SelectHTMLAttributes } from "react";
 import { cn } from "./cn";
 import { Icon } from "./icon";
 
-const HEIGHT = { 32: "h-8", 40: "h-10", 44: "h-11" } as const;
+const HEIGHT = { 32: "h-8", 40: "h-9", 44: "h-11" } as const;
 
 export type SelectOption = { value: string; label: string };
 
@@ -27,7 +27,7 @@ export function Select({
         {...rest}
         aria-invalid={invalid || undefined}
         className={cn(
-          "w-full appearance-none rounded-sm border bg-surface pr-7 pl-2 text-sm text-ink transition-colors duration-[120ms] ease-out",
+          "w-full appearance-none rounded-[10px] border bg-surface pr-8 pl-3 text-sm text-ink transition-colors duration-[120ms] ease-out",
           "hover:border-border-strong focus:border-primary disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-subtle",
           invalid ? "border-danger" : "border-border",
           rest.value === "" || rest.value === undefined ? "text-ink-subtle" : "text-ink",

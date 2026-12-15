@@ -1,3 +1,5 @@
+import { requireAccess, requireSession } from '@/lib/auth'
+import { can } from '@/lib/roles'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
@@ -27,6 +29,8 @@ export default async function TransaksiDetailPage({
 }: {
   params: Promise<{ id: string }>
 }) {
+  await requireAccess('transaksi')
+  const user = await requireSession()
   const { id } = await params
   const [sale, receipt] = await Promise.all([getSaleDetail(id), getReceipt(id)])
   if (!sale) notFound()
@@ -63,7 +67,7 @@ export default async function TransaksiDetailPage({
             <Icon name="printer" size={14} />
             Cetak
           </Link>
-          {voided ? null : (
+          {voided || !can(user.role, 'transaksi.void') ? null : (
             <VoidDialog
               saleId={sale.id}
               noStruk={sale.noStruk}

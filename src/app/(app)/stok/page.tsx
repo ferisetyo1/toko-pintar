@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from "next";
 import Link from "next/link";
 import { sql } from "@/lib/db";
@@ -58,6 +59,7 @@ export default async function StokPage({
 }: {
   searchParams: Promise<{ kulakan?: string | string[]; opname?: string | string[] }>;
 }) {
+  await requireAccess('stok')
   const params = await searchParams;
   const [lowAll, movements, nilai] = await Promise.all([
     listLowStock(1000),

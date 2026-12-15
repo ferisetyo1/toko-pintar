@@ -6,6 +6,7 @@
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import {
+  requireRole,
   requireSession,
   throttleCheck,
   throttleClear,
@@ -44,7 +45,8 @@ export async function saveSettings(input: {
   strukLebar?: '58' | '80'
   izinkanStokMinus: boolean
 }): Promise<ActionResult<Settings>> {
-  await requireSession()
+  const guard = await requireRole('pemilik')
+  if (!guard.ok) return guard
 
   const namaToko = text(input?.namaToko, { field: 'namaToko', max: 80 })
   const alamat = bebas(input?.alamat, 'alamat', 200)

@@ -24,7 +24,7 @@ export type DataTableProps<T> = {
   loading?: boolean;
   empty?: ReactNode;
   stickyHeader?: boolean;
-  rowHeight?: 34 | 44;
+  rowHeight?: 34 | 44 | 56;
   onRowClick?: (row: T) => void;
   rowActions?: (row: T) => ReactNode;
   selectedKey?: string;
@@ -39,7 +39,7 @@ export function DataTable<T>({
   loading = false,
   empty,
   stickyHeader = true,
-  rowHeight = 34,
+  rowHeight = 56,
   onRowClick,
   rowActions,
   selectedKey,
@@ -73,8 +73,8 @@ export function DataTable<T>({
     <div className={cn("w-full overflow-x-auto", className)}>
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{caption}</caption>
-        <thead className={cn("bg-surface-2", stickyHeader && "sticky top-0 z-10")}>
-          <tr className="h-[30px]">
+        <thead className={cn("bg-surface", stickyHeader && "sticky top-0 z-10")}>
+          <tr className="h-9">
             {columns.map((col) => (
               <th
                 key={col.key}
@@ -84,7 +84,7 @@ export function DataTable<T>({
                   sortKey === col.key ? (dir === "asc" ? "ascending" : "descending") : undefined
                 }
                 className={cn(
-                  "px-2 text-2xs font-medium tracking-[0.04em] whitespace-nowrap text-ink-muted uppercase",
+                  "border-b border-border px-3 text-2xs font-semibold tracking-[0.04em] whitespace-nowrap text-ink-subtle uppercase",
                   col.align === "right" ? "text-right" : "text-left",
                 )}
               >
@@ -150,14 +150,14 @@ export function DataTable<T>({
                     "border-b border-border-subtle last:border-b-0",
                     onRowClick && "cursor-pointer hover:bg-surface-2",
                     selectedKey === key && "bg-primary-soft",
-                    rowHeight === 44 ? "h-11" : "h-[34px]",
+                    rowHeight === 56 ? "h-14" : rowHeight === 44 ? "h-11" : "h-[34px]",
                   )}
                 >
                   {columns.map((col) => (
                     <td
                       key={col.key}
                       className={cn(
-                        "px-2 align-middle",
+                        "px-3 py-2 align-middle",
                         col.align === "right" ? "text-right tabular-nums" : "text-left",
                         col.mono && "font-mono text-xs",
                       )}

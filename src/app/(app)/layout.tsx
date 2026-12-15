@@ -38,11 +38,10 @@ export const maxDuration = 15;
  * rendering `children` inside `<main id="main">`.
  */
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  await requireSession();
+  const user = await requireSession();
   const settings = await getSettings();
 
   const shopName = settings?.namaToko || "Toko Pintar";
-  const userName = settings?.kasirNama || "pemilik";
   const todayIso = businessDate();
   const today = formatTanggal(todayIso);
   const shell = await shellNumbers(todayIso);
@@ -54,15 +53,17 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         <FocusMain />
         <Sidebar
           shopName={shopName}
+          role={user.role}
           badges={{ transaksi: shell.transaksi, stok: shell.stok, kasbon: shell.kasbon }}
         />
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar date={today} kas={formatRupiah(shell.kas)} userName={userName} />
-          <main
-            id="main"
-            className="min-h-0 min-w-0 flex-1 overflow-y-auto px-[var(--content-gutter)] py-4"
-          >
-            {children}
+          <div className="mx-auto w-full max-w-[var(--content-max)] shrink-0">
+            <TopBar date={today} kas={formatRupiah(shell.kas)} nama={user.nama} role={user.role} />
+          </div>
+          <main id="main" className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+            <div className="mx-auto w-full max-w-[var(--content-max)] px-[var(--content-gutter)] pt-2 pb-10">
+              {children}
+            </div>
           </main>
         </div>
       </div>

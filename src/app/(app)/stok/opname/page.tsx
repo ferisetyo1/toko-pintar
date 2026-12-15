@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from "next";
 import { businessDate, formatTanggal } from "@/lib/date";
 import { listCategories, listProducts } from "@/lib/products";
@@ -10,6 +11,7 @@ export default async function OpnamePage({
 }: {
   searchParams: Promise<{ produk?: string | string[] }>;
 }) {
+  await requireAccess('stok.tulis')
   const params = await searchParams;
   const produk = typeof params.produk === "string" ? params.produk : null;
 

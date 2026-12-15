@@ -3,7 +3,7 @@
 // Kas actions: manual entries and the daily close. Thin by construction —
 // parse, authorize, call one module function, revalidate (architecture §3).
 import { revalidatePath } from 'next/cache'
-import { requireSession } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { dbError } from '@/lib/db'
 import { businessDate } from '@/lib/date'
 import {
@@ -44,7 +44,8 @@ export async function addKasEntry(input: {
   keterangan: string
   idempotencyKey: string
 }): Promise<ActionResult<KasRow>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
 
   const arah = oneOf(input?.arah, ['masuk', 'keluar'] as const, 'arah')
   const allowed: readonly string[] = arah.ok && arah.value === 'keluar' ? KATEGORI_KELUAR : KATEGORI_MASUK
@@ -89,7 +90,8 @@ export async function closeKas(input: {
   dihitung: number | string
   catatan?: string
 }): Promise<ActionResult<KasClosure>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
 
   const day: Parsed<string> = input?.tanggal ? tanggal(input.tanggal, 'tanggal') : { ok: true, value: businessDate() }
   const dihitung = rupiah(input?.dihitung, 'dihitung', 0)

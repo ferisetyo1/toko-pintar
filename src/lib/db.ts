@@ -33,6 +33,12 @@ export type ErrorCode =
   | 'KASBON_SUDAH_DIBAYAR'
   | 'SUDAH_DITUTUP'
   | 'KATEGORI_TIDAK_KOSONG'
+  | 'TIDAK_BERHAK'
+  | 'PIN_DIPAKAI'
+  | 'NAMA_DIPAKAI'
+  | 'PEMILIK_TERAKHIR'
+  | 'TIDAK_BISA_ARSIP_SENDIRI'
+  | 'PENGGUNA_TIDAK_ADA'
   | 'DB_GAGAL'
   | 'DUPLIKAT'
   | 'INTERNAL'
@@ -54,6 +60,12 @@ const PESAN: Record<ErrorCode, string> = {
   KASBON_SUDAH_DIBAYAR: 'Kasbon sudah ada pembayaran, transaksi tidak bisa dibatalkan.',
   SUDAH_DITUTUP: 'Kas tanggal ini sudah ditutup.',
   KATEGORI_TIDAK_KOSONG: 'Kategori masih dipakai produk.',
+  TIDAK_BERHAK: 'Peran Anda tidak boleh melakukan ini.',
+  PIN_DIPAKAI: 'PIN itu sudah dipakai pengguna lain.',
+  NAMA_DIPAKAI: 'Nama itu sudah dipakai pengguna lain.',
+  PEMILIK_TERAKHIR: 'Minimal satu pemilik aktif harus tetap ada.',
+  TIDAK_BISA_ARSIP_SENDIRI: 'Anda tidak bisa mengarsipkan akun sendiri.',
+  PENGGUNA_TIDAK_ADA: 'Pengguna tidak ditemukan.',
   DB_GAGAL: 'Database menolak perubahan.',
   DUPLIKAT: 'Data yang sama sudah ada.',
   INTERNAL: 'Terjadi kesalahan. Coba lagi.',
@@ -80,6 +92,8 @@ const CONSTRAINT_CODES: Record<string, ErrorCode> = {
   kas_entries_idempotency_key_key: 'DUPLIKAT',
   kasbon_payments_idempotency_key_key: 'DUPLIKAT',
   kas_closures_tanggal_key: 'SUDAH_DITUTUP',
+  users_pin_index_uniq: 'PIN_DIPAKAI',
+  users_nama_aktif_uniq: 'NAMA_DIPAKAI',
   sales_diskon_check: 'DISKON_TERLALU_BESAR',
   sales_kembalian_check: 'BAYAR_KURANG',
   sales_dibayar_check: 'BAYAR_KURANG',

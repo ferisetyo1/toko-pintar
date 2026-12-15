@@ -2,7 +2,7 @@
 
 // Catalog actions. Prices and stock live in SQL; this layer only parses.
 import { revalidatePath } from 'next/cache'
-import { requireSession } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { dbError } from '@/lib/db'
 import { RUPIAH_MAKS } from '@/lib/money'
 import {
@@ -45,7 +45,8 @@ export async function saveProduct(input: {
   stokMinimum: number | string
   stokAwal?: number | string
 }): Promise<ActionResult<ProductRow>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
 
   const id = input?.id ? uuid(input.id, 'id') : null
   const sku = text(input?.sku, { field: 'sku', max: 20 })
@@ -94,7 +95,8 @@ export async function saveProduct(input: {
 }
 
 export async function archiveProduct(input: { id: string }): Promise<ActionResult<null>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
   const id = uuid(input?.id, 'id')
   if (!id.ok) return { ok: false, error: 'Produk tidak valid.', code: 'VALIDASI', fieldErrors: id.fields }
   try {
@@ -109,7 +111,8 @@ export async function archiveProduct(input: { id: string }): Promise<ActionResul
 
 /** Undo `archiveProduct` (restore from the arsip view). */
 export async function unarchiveProduct(input: { id: string }): Promise<ActionResult<null>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
   const id = uuid(input?.id, 'id')
   if (!id.ok) return { ok: false, error: 'Produk tidak valid.', code: 'VALIDASI', fieldErrors: id.fields }
   try {
@@ -127,7 +130,8 @@ export async function saveCategory(input: {
   nama: string
   urutan?: number | string
 }): Promise<ActionResult<CategoryRow>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
   const id = input?.id ? uuid(input.id, 'id') : null
   const nama = text(input?.nama, { field: 'nama', max: 60 })
   const urutan =
@@ -156,7 +160,8 @@ export async function saveCategory(input: {
 }
 
 export async function deleteCategory(input: { id: string }): Promise<ActionResult<null>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
   const id = uuid(input?.id, 'id')
   if (!id.ok) return { ok: false, error: 'Kategori tidak valid.', code: 'VALIDASI', fieldErrors: id.fields }
   try {
@@ -170,7 +175,8 @@ export async function deleteCategory(input: { id: string }): Promise<ActionResul
 }
 
 export async function reorderCategories(input: { ids: string[] }): Promise<ActionResult<null>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
   const raw = Array.isArray(input?.ids) ? input.ids : []
   const ids: string[] = []
   for (const [i, value] of raw.entries()) {

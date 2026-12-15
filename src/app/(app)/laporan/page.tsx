@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
@@ -33,6 +34,7 @@ export default async function LaporanPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  await requireAccess('laporan')
   const params = await searchParams;
   const range = resolveRange(params);
   const sort: SortProduk = params.sort === "omzet" ? "omzet" : "qty";

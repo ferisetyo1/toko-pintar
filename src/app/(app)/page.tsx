@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getDashboard } from "@/lib/dashboard";
@@ -34,6 +35,7 @@ function jam(createdAt: string): string {
 }
 
 export default async function DashboardPage() {
+  await requireAccess('dashboard')
   const data = await getDashboard().catch(() => null);
 
   if (!data) {

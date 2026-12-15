@@ -94,14 +94,24 @@ export async function setupShop(i: {
   namaToko: string
   kasirNama: string
   pinHash: string
-}): Promise<void> {
-  const [rows] = await runBatch([
+}): Promise<string> {
+  const [rows, owners] = await runBatch([
     sql`insert into app_settings (id, nama_toko, kasir_nama, pin_hash)
         select 'toko', ${i.namaToko}, ${i.kasirNama}, ${i.pinHash}
         where not exists (select 1 from app_settings)
         returning id`,
+    // The first owner is the shop PIN (ADR 0005). Same batch: a shop row
+    // without an owner would be a locked door.
+    sql`insert into users (id, nama, role, pin_hash, pin_index)
+        select gen_random_uuid()::text, ${i.kasirNama}, 'pemilik', ${i.pinHash}, null
+        where exists (select 1 from app_settings)
+          and not exists (select 1 from users)
+        returning id`,
   ])
   if (rows.length === 0) throw new AppError('SETUP_DITUTUP')
+  const owner = (owners[0] as unknown as { id: string } | undefined)?.id
+  if (!owner) throw new AppError('SETUP_DITUTUP')
+  return owner
 }
 
 export async function saveSettings(i: SettingsInput): Promise<Settings> {

@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from "next";
 import { Card } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
@@ -21,6 +22,7 @@ function terakhirLabel(iso: string | null): string {
 }
 
 export default async function MemberPage({ searchParams }: { searchParams: SearchParams }) {
+  await requireAccess('member')
   const filters = readSearch(await searchParams);
 
   let result: { rows: MemberRow[]; total: number } | null = null;

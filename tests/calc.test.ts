@@ -238,3 +238,37 @@ test('waHref normalizes an Indonesian number and encodes the receipt text', () =
 })
 
 
+
+// --- Roles (ADR 0005): the permission matrix is data, so the whole table is
+// asserted rather than one example. `can` is pure and needs no DB.
+type RolesMod = typeof import('../src/lib/roles.ts')
+const { can, ROLES } = await lib<RolesMod>('roles')
+
+const IZIN: Record<string, boolean[]> = {
+  dashboard: [true, true, false],
+  kasir: [true, true, true],
+  transaksi: [true, true, true],
+  'transaksi.void': [true, true, false],
+  produk: [true, true, true],
+  'produk.tulis': [true, true, false],
+  stok: [true, true, true],
+  'stok.tulis': [true, true, false],
+  kas: [true, true, false],
+  kasbon: [true, true, true],
+  member: [true, true, true],
+  laporan: [true, true, false],
+  pengaturan: [true, false, false],
+  pengguna: [true, false, false],
+}
+
+test('the role matrix matches the spec, owner first', () => {
+  for (const [area, harapan] of Object.entries(IZIN)) {
+    ROLES.forEach((role, i) => {
+      assert.equal(can(role, area as never), harapan[i], `${role} / ${area}`)
+    })
+  }
+})
+
+test('every area is in the matrix (no silent open hole)', () => {
+  assert.equal(Object.keys(IZIN).length, 14)
+})

@@ -87,16 +87,18 @@ export function Tabs({
                       : "border-transparent text-ink-muted hover:text-ink",
                   )
                 : cn(
-                    "h-7 rounded-sm border px-2.5 [@media(pointer:coarse)]:h-11",
+                    "h-9 rounded-full border px-4 text-base [@media(pointer:coarse)]:h-11",
                     selected
-                      ? "border-primary-soft bg-primary-soft font-medium text-primary-ink"
+                      ? "border-primary bg-primary font-medium text-ink-inverse hover:bg-primary-hover"
                       : "border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-2",
                   ),
             )}
           >
             {item.label}
             {typeof item.count === "number" ? (
-              <span className="text-2xs text-ink-subtle tabular-nums">{item.count}</span>
+              <span className={cn("text-2xs tabular-nums", selected ? "text-ink-inverse/80" : "text-ink-subtle")}>
+                {item.count}
+              </span>
             ) : null}
           </button>
         );

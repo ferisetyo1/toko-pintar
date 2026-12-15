@@ -15,6 +15,9 @@ import { Input } from '@/components/ui/input'
 import { Tabs } from '@/components/ui/tabs'
 import { Toast } from '@/components/ui/toast'
 import type { Settings } from '@/lib/settings'
+import { ROLE_LABEL, type Role } from '@/lib/roles'
+import type { UserRow } from '@/lib/users'
+import { UsersPanel } from './users-panel'
 import { StrukPreview } from './struk-preview'
 import { TABS, isTab, type TabId } from './tabs'
 
@@ -49,14 +52,29 @@ export type SettingsCounts = { produk: number; transaksi: number; member: number
 export function SettingsView({
   settings,
   counts,
+  role,
+  userName,
+  users,
 }: {
   settings: Settings
   counts: SettingsCounts
+  role: Role
+  userName: string
+  users: UserRow[]
 }) {
+  // Kasir and admin still own their PIN: the Akun tab stays open to everyone,
+  // the rest of settings is owner-only (architecture §4).
+  const allowed = TABS.filter((t) => role === 'pemilik' || t.value === 'akun')
   const router = useRouter()
   const params = useSearchParams()
   // The URL is the only tab state: a deep link (`?tab=akun`) is the same read.
-  const tab: TabId = isTab(params.get('tab')) ? (params.get('tab') as TabId) : 'toko'
+  const requested = params.get('tab')
+  const tab: TabId =
+    isTab(requested) && allowed.some((t) => t.value === requested)
+      ? (requested as TabId)
+      : role === 'pemilik'
+        ? 'toko'
+        : 'akun'
   const [saved, setSaved] = useState(settings)
   const [form, setForm] = useState<Form>(() => toForm(settings))
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -161,7 +179,7 @@ export function SettingsView({
   return (
     <div className="flex flex-col gap-3">
       <Tabs
-        items={TABS.map((t) => ({ value: t.value, label: t.label }))}
+        items={allowed.map((t) => ({ value: t.value, label: t.label }))}
         value={tab}
         onChange={(value) => go(value as TabId)}
         variant="chip"
@@ -316,6 +334,7 @@ export function SettingsView({
 
         {tab === 'akun' ? (
           <div className="flex flex-col gap-3">
+            {role === 'pemilik' ? (
             <form onSubmit={(e) => submit(e, dirtyAkun)} className="flex flex-col gap-3" noValidate>
               <Card title="Operator" dense>
                 <Field
@@ -339,6 +358,14 @@ export function SettingsView({
               <FormError message={errors.form} />
               <SaveBar dirty={dirtyAkun} saving={saving} />
             </form>
+            ) : (
+              <Card title="Akun" dense>
+                <p className="text-sm text-ink-muted">
+                  Masuk sebagai <span className="font-medium text-ink">{userName}</span> (
+                  {ROLE_LABEL[role]}). Ganti PIN kapan saja; nama dan peran diatur pemilik.
+                </p>
+              </Card>
+            )}
 
             <Card title="Ubah PIN" dense>
               <form onSubmit={submitPin} className="flex flex-col gap-3" noValidate>
@@ -391,6 +418,8 @@ export function SettingsView({
             </Card>
           </div>
         ) : null}
+
+        {tab === 'pengguna' && role === 'pemilik' ? <UsersPanel users={users} /> : null}
 
         {tab === 'struk' ? (
           <div className="flex flex-col gap-3">

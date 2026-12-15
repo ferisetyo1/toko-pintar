@@ -1,6 +1,9 @@
 'use server'
 
-// Auth actions: the only two unauthenticated writes, plus PIN change.
+// Auth actions: the only two unauthenticated writes, plus the PIN change.
+// Login is a PIN lookup through the HMAC index, then scrypt to prove it
+// (ADR 0005). The throttle stays before the hash so a wrong PIN costs the same
+// as an unknown one.
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
@@ -15,15 +18,20 @@ import {
   verifyPin,
 } from '@/lib/auth'
 import { AppError, dbError } from '@/lib/db'
-import { getSettings, updatePinHash } from '@/lib/settings'
+import type { Role } from '@/lib/roles'
+import {
+  changeOwnPin,
+  findUserByPinIndex,
+  findUsersWithoutPinIndex,
+  getSessionUser,
+  noteLogin,
+  pinHashOf,
+  pinIndexOf,
+} from '@/lib/users'
 import { fieldsOf, pin as parsePin, type ActionResult } from '@/lib/validate'
 
 export type { ActionResult } from '@/lib/validate'
 
-/**
- * PIN check → signed cookie. Failure counting happens before the hash so a
- * wrong PIN costs the same as an unknown shop, and success clears the window.
- */
 export async function login(input: { pin: string; next?: string }): Promise<ActionResult<null>> {
   const parsed = parsePin(input?.pin, 'pin')
   if (!parsed.ok) return { ok: false, error: 'PIN tidak valid.', code: 'VALIDASI', fieldErrors: parsed.fields }
@@ -38,26 +46,45 @@ export async function login(input: { pin: string; next?: string }): Promise<Acti
     }
   }
 
+  let uid: string | null = null
+  const index = pinIndexOf(parsed.value)
+
   try {
-    const settings = await getSettings()
-    const cocok = settings ? await verifyPin(parsed.value, settings.pinHash) : false
-    if (!cocok) {
+    const found = await findUserByPinIndex(index)
+    let backfill = false
+    if (found && (await verifyPin(parsed.value, found.pinHash))) {
+      uid = found.id
+    } else if (!found) {
+      // Rows migrated from 0.1.0 have no index yet (scrypt cannot be reversed).
+      // One scan on first login writes it, and the next login is an index hit.
+      for (const legacy of await findUsersWithoutPinIndex()) {
+        if (await verifyPin(parsed.value, legacy.pinHash)) {
+          uid = legacy.id
+          backfill = true
+          break
+        }
+      }
+    }
+    if (!uid) {
       throttleFail(key)
       return { ok: false, error: 'PIN salah.', code: 'PIN_SALAH', fieldErrors: { pin: 'PIN salah.' } }
     }
     throttleClear(key)
-    await startSession('pemilik')
+    await noteLogin(uid, backfill ? index : undefined)
+    await startSession(uid)
+    const user = await getSessionUser(uid)
+    redirect(safeNext(input?.next, user?.role ?? 'kasir'))
   } catch (e) {
     const err = dbError(e)
     return { ok: false, error: err.message, code: err.code }
   }
-  redirect(safeNext(input?.next))
 }
 
-/** Only an in-shop absolute path; anything else lands on the register. */
-function safeNext(next: unknown): string {
-  if (typeof next !== 'string') return '/kasir'
-  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/masuk')) return '/kasir'
+/** Only an in-shop absolute path; anything else lands on the role's home. */
+function safeNext(next: unknown, role: Role): string {
+  const home = role === 'kasir' ? '/kasir' : '/'
+  if (typeof next !== 'string') return home
+  if (!next.startsWith('/') || next.startsWith('//') || next.startsWith('/masuk')) return home
   return next
 }
 
@@ -72,7 +99,7 @@ export async function changePin(input: {
   pinBaru: string
   pinUlang: string
 }): Promise<ActionResult<null>> {
-  await requireSession()
+  const user = await requireSession()
   const lama = parsePin(input?.pinLama, 'pinLama')
   const baru = parsePin(input?.pinBaru, 'pinBaru')
   const ulang = parsePin(input?.pinUlang, 'pinUlang')
@@ -94,11 +121,11 @@ export async function changePin(input: {
   }
 
   try {
-    const settings = await getSettings()
-    if (!settings || !(await verifyPin(lama.value, settings.pinHash))) {
+    const stored = await pinHashOf(user.uid)
+    if (!stored || !(await verifyPin(lama.value, stored))) {
       return { ok: false, error: 'PIN lama salah.', code: 'PIN_SALAH', fieldErrors: { pinLama: 'PIN salah.' } }
     }
-    await updatePinHash(await hashPin(baru.value))
+    await changeOwnPin(user.uid, await hashPin(baru.value), pinIndexOf(baru.value))
     return { ok: true, data: null }
   } catch (e) {
     if (e instanceof AppError) return { ok: false, error: e.message, code: e.code }

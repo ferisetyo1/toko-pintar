@@ -22,19 +22,19 @@ export function PageHeader({
   className,
 }: PageHeaderProps) {
   return (
-    <div className={cn("flex min-h-14 flex-wrap items-center gap-3 py-3", className)}>
+    <div className={cn("flex flex-wrap items-start gap-3 pb-5", className)}>
       {back ? (
         <Link
           href={back}
           aria-label={backLabel}
-          className="inline-flex items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink"
+          className="mt-1 inline-flex items-center gap-1 rounded-sm text-sm text-ink-muted hover:text-ink"
         >
           <Icon name="chevron-left" size={16} />
         </Link>
       ) : null}
       <div className="min-w-0 flex-1">
-        <h1 className="truncate text-lg font-semibold text-ink">{title}</h1>
-        {subtitle ? <p className="truncate text-xs text-ink-muted">{subtitle}</p> : null}
+        <h1 className="truncate text-xl font-semibold text-ink">{title}</h1>
+        {subtitle ? <p className="mt-0.5 truncate text-base text-ink-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
     </div>

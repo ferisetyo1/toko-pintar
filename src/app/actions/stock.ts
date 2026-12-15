@@ -2,7 +2,7 @@
 
 // Stock actions: opname and kulakan. Both write the ledger through lib/stock.
 import { revalidatePath } from 'next/cache'
-import { requireSession } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { dbError } from '@/lib/db'
 import { RUPIAH_MAKS } from '@/lib/money'
 import { adjustStock as adjust, createKulakan as kulakan, findKulakan } from '@/lib/stock'
@@ -20,7 +20,8 @@ export async function adjustStock(input: {
   counted: number | string
   keterangan?: string
 }): Promise<ActionResult<{ delta: number }>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
   const produkId = uuid(input?.produkId, 'produkId')
   const counted = int(input?.counted, { field: 'counted', min: 0, max: 1_000_000 })
   const keterangan = text(input?.keterangan ?? '', { field: 'keterangan', max: 200, min: 8 })
@@ -55,7 +56,8 @@ export async function createKulakan(input: {
   catatan?: string
   idempotencyKey: string
 }): Promise<ActionResult<{ kulakanId: string; total: number }>> {
-  await requireSession()
+  const guard = await requireRole('pemilik', 'admin')
+  if (!guard.ok) return guard
 
   const rawLines = Array.isArray(input?.lines) ? input.lines : []
   if (rawLines.length < 1 || rawLines.length > 50) {

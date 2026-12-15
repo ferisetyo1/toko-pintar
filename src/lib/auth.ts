@@ -1,34 +1,24 @@
-// lib/auth — PIN crypto, the signed session cookie, and the login throttle.
-// Owns no DB: the settings row (and the PIN hash) belongs to lib/settings.
-import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
-import { promisify } from 'node:util'
+import { createHmac, timingSafeEqual } from 'node:crypto'
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
+import { hashPin, pinIndexOf, verifyPin, PIN_RE } from './pin'
+import { can, type Area, type Role } from './roles'
+import { getSessionUser, type SessionUser } from './users'
 
-const scrypt = promisify(scryptCb) as (
-  password: string,
-  salt: Buffer,
-  keylen: number,
-  opts: { N: number; r: number; p: number; maxmem: number },
-) => Promise<Buffer>
+// The PIN primitives live in lib/pin so DB tests can use them without Next.js.
+export { hashPin, pinIndexOf, verifyPin, PIN_RE }
 
 export const SESSION_COOKIE = 'tp_session'
 export const SESSION_TTL_SEC = 12 * 60 * 60
 
-const SCRYPT_N = 16384
-const SCRYPT_R = 8
-const SCRYPT_P = 1
-const SCRYPT_KEYLEN = 64
-const SCRYPT_MAXMEM = 128 * SCRYPT_N * SCRYPT_R * 2
-
-export const PIN_RE = /^\d{4,6}$/
-
 export interface Session {
-  v: 1
+  v: 2
   iat: number
   /** Unix seconds. Absolute: no refresh, no sliding window. */
   exp: number
-  actor: string
+  /** `users.id`. The role is never in the cookie. */
+  uid: string
 }
 
 const secret = process.env.AUTH_SECRET
@@ -44,41 +34,6 @@ const fromB64url = (s: string): Buffer => Buffer.from(s.replace(/-/g, '+').repla
 
 const mac = (payloadB64: string): string =>
   b64url(createHmac('sha256', SECRET).update(payloadB64).digest())
-
-/** `scrypt$N$r$p$salt-b64$hash-b64`. */
-export async function hashPin(pin: string): Promise<string> {
-  const salt = randomBytes(16)
-  const hash = await scrypt(pin, salt, SCRYPT_KEYLEN, {
-    N: SCRYPT_N,
-    r: SCRYPT_R,
-    p: SCRYPT_P,
-    maxmem: SCRYPT_MAXMEM,
-  })
-  return ['scrypt', SCRYPT_N, SCRYPT_R, SCRYPT_P, salt.toString('base64'), hash.toString('base64')].join('$')
-}
-
-export async function verifyPin(pin: string, stored: string): Promise<boolean> {
-  const parts = stored.split('$')
-  if (parts.length !== 6 || parts[0] !== 'scrypt') return false
-  const N = Number(parts[1])
-  const r = Number(parts[2])
-  const p = Number(parts[3])
-  if (!Number.isInteger(N) || !Number.isInteger(r) || !Number.isInteger(p)) return false
-  const expected = fromB64url(parts[5])
-  let actual: Buffer
-  try {
-    actual = await scrypt(pin, fromB64url(parts[4]), expected.length, {
-      N,
-      r,
-      p,
-      maxmem: 128 * N * r * 2,
-    })
-  } catch {
-    return false
-  }
-  return actual.length === expected.length && timingSafeEqual(actual, expected)
-}
-
 function encodeSession(session: Session): string {
   const payload = b64url(JSON.stringify(session))
   return `${payload}.${mac(payload)}`
@@ -96,11 +51,11 @@ function decodeSession(token: string): Session | null {
   if (a.length !== b.length || !timingSafeEqual(a, b)) return null
   try {
     const raw = JSON.parse(fromB64url(payload).toString('utf8')) as Partial<Session>
-    if (raw.v !== 1) return null
+    if (raw.v !== 2) return null
     if (typeof raw.iat !== 'number' || typeof raw.exp !== 'number') return null
-    if (typeof raw.actor !== 'string') return null
+    if (typeof raw.uid !== 'string' || !raw.uid) return null
     if (raw.exp <= Math.floor(Date.now() / 1000)) return null
-    return { v: 1, iat: raw.iat, exp: raw.exp, actor: raw.actor }
+    return { v: 2, iat: raw.iat, exp: raw.exp, uid: raw.uid }
   } catch {
     return null
   }
@@ -117,16 +72,55 @@ export async function getSession(): Promise<Session | null> {
   return verifySessionToken(store.get(SESSION_COOKIE)?.value)
 }
 
-/** The real gate: `(app)/layout.tsx` and every server action call this. */
-export async function requireSession(): Promise<Session> {
+/**
+ * The real gate: `(app)/layout.tsx`, `(kasir)/layout.tsx`, `(print)/layout.tsx`
+ * and every guarded server action call this. One user read per request, shared
+ * by layout and page through `cache()`.
+ */
+export async function requireSession(): Promise<SessionUser> {
   const session = await getSession()
   if (!session) redirect('/masuk')
-  return session
+  const user = await loadUser(session.uid)
+  if (!user) {
+    await endSession()
+    redirect('/masuk')
+  }
+  return user
 }
 
-export async function startSession(actor: string): Promise<void> {
+const loadUser = cache(async (uid: string): Promise<SessionUser | null> => getSessionUser(uid))
+
+/**
+ * Page guard. A forbidden area redirects rather than rendering a dead page:
+ * `kasir` lands on the register, everyone else on the dashboard, with the
+ * reason surfaced by `/kasir?ditolak=1`.
+ */
+export async function requireAccess(area: Area): Promise<SessionUser> {
+  const user = await requireSession()
+  if (can(user.role, area)) return user
+  if (area === 'dashboard') redirect('/kasir')
+  redirect(user.role === 'kasir' ? '/kasir?ditolak=1' : '/')
+}
+
+export type RoleCheck = { ok: true; user: SessionUser } | { ok: false; error: string; code: 'TIDAK_BERHAK' }
+
+/**
+ * Action guard. Returns instead of throwing so the caller keeps its
+ * `{ ok: false }` contract; nothing is written when the role is wrong.
+ */
+export async function requireRole(...roles: Role[]): Promise<RoleCheck> {
+  const user = await requireSession()
+  if (roles.includes(user.role)) return { ok: true, user }
+  return {
+    ok: false,
+    error: 'Peran Anda tidak boleh melakukan ini.',
+    code: 'TIDAK_BERHAK',
+  }
+}
+
+export async function startSession(uid: string): Promise<void> {
   const iat = Math.floor(Date.now() / 1000)
-  const session: Session = { v: 1, iat, exp: iat + SESSION_TTL_SEC, actor }
+  const session: Session = { v: 2, iat, exp: iat + SESSION_TTL_SEC, uid }
   const store = await cookies()
   store.set(SESSION_COOKIE, encodeSession(session), {
     httpOnly: true,

@@ -3,6 +3,43 @@
 Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Versi mengikuti
 `package.json`; tanggal memakai zona bisnis Asia/Jakarta.
 
+## [0.2.0] — 2026-12-15
+
+Peran pengguna dan penyegaran tampilan.
+
+### Ditambahkan
+
+- **Pengguna berperan** — tabel `users` (pemilik/admin/kasir), login PIN per
+  orang lewat indeks HMAC, sesi membawa `uid` dan peran dibaca ulang setiap
+  request (ADR 0005, menggantikan ADR 0002).
+- **Kelola pengguna** — `/pengaturan?tab=pengguna` (pemilik): tambah, ubah
+  nama/peran, reset PIN, arsipkan/pulihkan. Minimal satu pemilik aktif, tidak
+  bisa mengarsipkan diri sendiri, PIN dan nama unik antar pengguna aktif.
+- **Penegakan di server** — nav difilter per peran; halaman terlarang dialihkan
+  ke `/kasir?ditolak=1` (kasir) atau `/` (admin); action terlarang mengembalikan
+  `TIDAK_BERHAK` tanpa menulis apa pun.
+- **Tampilan baru** — palet netral dingin + indigo `#4f46e5`, sidebar putih
+  264px tanpa ikon dengan pil aktif, baris pengguna 64px, kolom konten 1040px,
+  kartu radius 12, tombol radius 10, chip pil, tabel header 11px uppercase,
+  angka statistik 30px.
+- **Migrasi 0.1.0** — `npm run db:setup` membuat pengguna `pemilik` dari PIN
+  lama; indeks PIN diisi saat login pertama berhasil.
+
+### Diubah
+
+- Meja kasir dan struk mengikuti token baru tanpa mengubah alur cetak,
+  Bluetooth, atau `wa.me`; `/kasir` menampilkan pesan bila peran ditolak.
+- `npm run db:reset` kini juga mempertahankan `users`, bukan hanya
+  `app_settings`.
+
+### Catatan
+
+- PIN tetap kredensial lemah: throttle 5 percobaan / 5 menit per IP berlaku.
+- `app_settings.pin_hash` dipertahankan sebagai sumber migrasi, tidak lagi
+  dibaca untuk login setelah `users` terisi.
+
+
+
 ## [0.1.0] — 2026-12-14
 
 Rilis pertama: POS + pembukuan warung, satu toko per instalasi.

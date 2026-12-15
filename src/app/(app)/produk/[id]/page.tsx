@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -20,13 +21,14 @@ export const metadata: Metadata = { title: "Detail produk" };
 type Params = Promise<{ id: string }>;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
-export default function ProdukDetailPage({
+export default async function ProdukDetailPage({
   params,
   searchParams,
 }: {
   params: Params;
   searchParams: SearchParams;
 }) {
+  await requireAccess('produk.tulis')
   return (
     <Suspense fallback={<ProdukDetailSkeleton />}>
       <ProdukDetail params={params} searchParams={searchParams} />

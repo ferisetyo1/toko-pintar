@@ -13,6 +13,7 @@ tests/
   db/opname.test.ts       stock correction
   db/kas-close.test.ts    manual cash entries and the daily close
   db/kasbon.test.ts       debt payments and write-off
+  db/users.test.ts        PIN index, unique PIN/name, last-owner invariants
   http/sale-flow.test.ts  one sale driven over HTTP against a running server
   helpers/ts.ts           lazy module loader (and the `.ts` resolve hook)
   helpers/resolve-ts.mjs  adds `.ts` when an extensionless `src/lib` import fails

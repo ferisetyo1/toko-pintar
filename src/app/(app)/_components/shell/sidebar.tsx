@@ -4,9 +4,8 @@ import { useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { NavItem } from "@/components/ui/nav-item";
 import { IconButton } from "@/components/ui/icon-button";
-import { Icon } from "@/components/ui/icon";
+import { can, ROLE_LABEL, type Area, type Role } from "@/lib/roles";
 import { cn } from "@/components/ui/cn";
-import type { IconName } from "@/components/ui/icon";
 
 const STORAGE_KEY = "tp.sidebar";
 const CHANGE_EVENT = "tp:sidebar";
@@ -17,24 +16,24 @@ export type ShellBadges = {
   kasbon?: number;
 };
 
-const ITEMS: { href: string; label: string; icon: IconName; badge?: keyof ShellBadges }[] = [
-  { href: "/", label: "Dashboard", icon: "layout-dashboard" },
-  { href: "/kasir", label: "Kasir", icon: "shopping-cart" },
-  { href: "/transaksi", label: "Transaksi", icon: "receipt", badge: "transaksi" },
-  { href: "/produk", label: "Produk", icon: "package" },
-  { href: "/stok", label: "Stok", icon: "boxes", badge: "stok" },
-  { href: "/kas", label: "Kas", icon: "wallet" },
-  { href: "/kasbon", label: "Kasbon", icon: "hand-coins", badge: "kasbon" },
-  { href: "/member", label: "Member", icon: "users" },
-  { href: "/laporan", label: "Laporan", icon: "chart-bar" },
-  { href: "/pengaturan", label: "Pengaturan", icon: "settings" },
+const ITEMS: { href: string; label: string; area: Area; badge?: keyof ShellBadges }[] = [
+  { href: "/", label: "Dashboard", area: "dashboard" },
+  { href: "/kasir", label: "Kasir", area: "kasir" },
+  { href: "/transaksi", label: "Transaksi", area: "transaksi", badge: "transaksi" },
+  { href: "/produk", label: "Produk", area: "produk" },
+  { href: "/stok", label: "Stok", area: "stok", badge: "stok" },
+  { href: "/kas", label: "Kas", area: "kas" },
+  { href: "/kasbon", label: "Kasbon", area: "kasbon", badge: "kasbon" },
+  { href: "/member", label: "Member", area: "member" },
+  { href: "/laporan", label: "Laporan", area: "laporan" },
+  { href: "/pengaturan", label: "Pengaturan", area: "pengaturan" },
 ];
 
 function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`);
 }
 
-/** Default expanded ≥1280px, collapsed 1024–1279px; an explicit choice sticks. */
+/** Default expanded at ≥1280px, collapsed 1024–1279px; an explicit choice sticks. */
 function subscribe(onChange: () => void) {
   window.addEventListener(CHANGE_EVENT, onChange);
   window.addEventListener("storage", onChange);
@@ -58,9 +57,18 @@ function getServerSnapshot(): boolean {
   return false;
 }
 
-export function Sidebar({ shopName, badges = {} }: { shopName: string; badges?: ShellBadges }) {
+export function Sidebar({
+  shopName,
+  role,
+  badges = {},
+}: {
+  shopName: string;
+  role: Role;
+  badges?: ShellBadges;
+}) {
   const activePath = usePathname();
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
+  const items = ITEMS.filter((item) => can(role, item.area));
 
   function toggle() {
     window.localStorage.setItem(STORAGE_KEY, collapsed ? "expanded" : "collapsed");
@@ -76,39 +84,32 @@ export function Sidebar({ shopName, badges = {} }: { shopName: string; badges?: 
         collapsed ? "w-[var(--rail-w)]" : "w-[var(--sidebar-w)]",
       )}
     >
-      <div
-        className={cn(
-          "flex h-14 shrink-0 items-center gap-2 border-b border-border-subtle",
-          collapsed ? "justify-center px-2" : "px-3",
-        )}
-      >
-        {collapsed ? (
-          <span
-            className="inline-flex size-7 items-center justify-center rounded-sm bg-primary-soft text-sm font-semibold text-primary-ink"
-            aria-hidden="true"
-          >
-            {monogram}
-          </span>
-        ) : (
+      <div className={cn("flex shrink-0 items-center gap-3 py-5", collapsed ? "justify-center px-2" : "px-4")}>
+        <span
+          className="inline-flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-primary text-sm font-bold text-ink-inverse"
+          aria-hidden="true"
+        >
+          {monogram}
+        </span>
+        {collapsed ? null : (
           <div className="min-w-0">
-            <p className="text-2xs font-medium tracking-[0.04em] text-ink-subtle uppercase">Toko</p>
-            <p className="line-clamp-2 text-sm leading-[18px] font-semibold text-ink">{shopName}</p>
+            <p className="truncate text-md font-semibold text-ink">{shopName}</p>
+            <p className="truncate text-xs text-ink-subtle">{ROLE_LABEL[role]}</p>
           </div>
         )}
       </div>
 
-      <nav aria-label="Navigasi utama" className="min-h-0 flex-1 overflow-y-auto px-2 py-2">
+      <nav aria-label="Navigasi utama" className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         <ul className="flex flex-col gap-0.5">
-          {ITEMS.map((item) => (
+          {items.map((item) => (
             <NavItem
               key={item.href}
               href={item.href}
               label={item.label}
-              icon={item.icon}
               active={isActive(activePath, item.href)}
               collapsed={collapsed}
               badge={item.badge ? badges[item.badge] : undefined}
-              badgeDot={item.badge === "stok" && (badges.stok ?? 0) > 0}
+              badgeTone={item.badge === "stok" ? "warning" : "neutral"}
             />
           ))}
         </ul>
@@ -116,8 +117,8 @@ export function Sidebar({ shopName, badges = {} }: { shopName: string; badges?: 
 
       <div
         className={cn(
-          "flex h-10 shrink-0 items-center border-t border-border-subtle",
-          collapsed ? "justify-center px-2" : "justify-between px-3",
+          "flex h-12 shrink-0 items-center border-t border-border-subtle",
+          collapsed ? "justify-center px-2" : "justify-between px-4",
         )}
       >
         <IconButton
@@ -126,12 +127,7 @@ export function Sidebar({ shopName, badges = {} }: { shopName: string; badges?: 
           aria-expanded={!collapsed}
           onClick={toggle}
         />
-        {collapsed ? null : (
-          <span className="flex items-center gap-1 text-2xs text-ink-subtle">
-            <Icon name="check" size={14} className="opacity-0" />
-            v1.0
-          </span>
-        )}
+        {collapsed ? null : <span className="text-2xs text-ink-subtle">v0.2.0</span>}
       </div>
     </aside>
   );

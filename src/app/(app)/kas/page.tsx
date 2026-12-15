@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from 'next'
 import { KATEGORI_KELUAR, KATEGORI_MASUK, kasOverview, type KasArah, type KasFilter } from '@/lib/kas'
 import { businessDate } from '@/lib/date'
@@ -19,6 +20,7 @@ const first = (v: string | string[] | undefined): string | undefined =>
  * whole screen is one read snapshot (`readBatch` inside `kasOverview`).
  */
 export default async function KasPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
+  await requireAccess('kas')
   const sp = await searchParams
   const today = businessDate()
 

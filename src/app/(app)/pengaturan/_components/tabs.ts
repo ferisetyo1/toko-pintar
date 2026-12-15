@@ -6,6 +6,7 @@ export const TABS = [
   { value: 'akun', label: 'Akun' },
   { value: 'struk', label: 'Struk' },
   { value: 'data', label: 'Data' },
+  { value: 'pengguna', label: 'Pengguna' },
 ] as const
 
 export type TabId = (typeof TABS)[number]['value']

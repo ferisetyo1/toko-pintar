@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { readBatch, sql } from '@/lib/db'
@@ -39,7 +40,13 @@ interface KategoriRow {
  * active products, categories. Everything below is a plain serializable payload
  * for the client — no `await` on the other side of the boundary.
  */
-export default async function KasirPage() {
+export default async function KasirPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ ditolak?: string | string[] }>
+}) {
+  const sp = await searchParams
+  const user = await requireAccess('kasir')
   const [settingsRows, produkRows, kategoriRows] = (await readBatch([
     sql`select nama_toko, alamat, telepon, kasir_nama, struk_footer, struk_lebar,
                ppn_aktif, ppn_persen, izinkan_stok_minus
@@ -59,7 +66,7 @@ export default async function KasirPage() {
     namaToko: s.nama_toko,
     alamat: s.alamat,
     telepon: s.telepon,
-    kasirNama: s.kasir_nama,
+    kasirNama: user.nama,
     strukFooter: s.struk_footer,
     strukLebar: s.struk_lebar === '58' ? '58' : '80',
     ppnAktif: s.ppn_aktif,
@@ -83,6 +90,7 @@ export default async function KasirPage() {
       produk={produk}
       kategori={kategoriRows.map((k) => ({ id: k.id, nama: k.nama }))}
       settings={settings}
+      ditolak={sp.ditolak === '1'}
     />
   )
 }

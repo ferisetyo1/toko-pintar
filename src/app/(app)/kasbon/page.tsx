@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { PageHeader } from '@/components/ui/page-header'
@@ -50,6 +51,7 @@ export default async function KasbonPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  await requireAccess('kasbon')
   const sp = await searchParams
   const tab = one(sp.tab) === 'pelanggan' ? 'pelanggan' : 'kasbon'
   const requested = one(sp.status)

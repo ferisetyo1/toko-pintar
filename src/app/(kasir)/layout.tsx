@@ -22,24 +22,28 @@ async function kasSaldo(): Promise<number> {
  * the other. Below 1024px the grid is unusable, so the notice replaces it.
  */
 export default async function KasirLayout({ children }: { children: React.ReactNode }) {
-  await requireSession()
+  const user = await requireSession()
   const settings = await getSettings()
   const tanggal = businessDate()
   const kas = await kasSaldo()
 
   const shopName = settings?.namaToko || 'Toko Pintar'
-  const kasir = settings?.kasirNama || 'pemilik'
 
   return (
     <ToastProvider>
       <div className="hidden h-dvh min-w-0 overflow-hidden bg-bg lg:grid lg:grid-cols-[minmax(0,1fr)_var(--cart-w)] lg:grid-rows-[var(--kasir-header-h)_minmax(0,1fr)]">
-        <header className="col-span-2 flex h-[var(--kasir-header-h)] min-w-0 items-center gap-2 border-b border-border bg-surface px-3">
-          <p className="min-w-0 truncate text-sm font-semibold text-ink">{shopName}</p>
-          <p className="shrink-0 text-xs text-ink-muted">{`Kasir: ${kasir}`}</p>
-          <p className="ml-auto shrink-0 text-xs text-ink-muted">{formatTanggal(tanggal)}</p>
-          <p className="shrink-0 text-xs text-ink-muted">
-            <span className="text-ink-subtle">Kas </span>
-            <span className="font-medium text-ink tabular-nums">{formatRupiah(kas)}</span>
+        <header className="col-span-2 flex h-[var(--kasir-header-h)] min-w-0 items-center gap-3 border-b border-border bg-surface px-4">
+          <span
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-primary text-xs font-bold text-ink-inverse"
+            aria-hidden="true"
+          >
+            {shopName.trim().charAt(0).toUpperCase() || 'T'}
+          </span>
+          <p className="min-w-0 truncate text-md font-semibold text-ink">{shopName}</p>
+          <p className="shrink-0 text-sm text-ink-muted">{`Kasir: ${user.nama}`}</p>
+          <p className="ml-auto shrink-0 text-sm text-ink-muted">{formatTanggal(tanggal)}</p>
+          <p className="shrink-0 text-sm text-ink-muted">
+            Kas <span className="font-medium text-ink tabular-nums">{formatRupiah(kas)}</span>
           </p>
           <LogoutButton />
         </header>

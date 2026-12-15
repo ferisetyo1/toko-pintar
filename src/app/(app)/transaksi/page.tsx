@@ -1,3 +1,4 @@
+import { requireAccess } from '@/lib/auth'
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { Badge } from '@/components/ui/badge'
@@ -51,6 +52,7 @@ export default async function TransaksiPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  await requireAccess('transaksi')
   const sp = await searchParams
   const search = readSalesSearch(sp)
   const offset = (search.page - 1) * PAGE_SIZE
@@ -77,7 +79,7 @@ export default async function TransaksiPage({
     <div className="flex flex-col gap-3">
       <PageHeader title="Transaksi" subtitle={`${list.total} transaksi · ${labelRentang(search.from, search.to)}`} />
 
-      <div className="flex min-h-10 flex-wrap items-center gap-2 [@media(min-width:1100px)]:flex-nowrap">
+      <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label="Rentang transaksi" className="flex flex-wrap items-center gap-1.5">
           {RANGE_CHIPS.map((chip) => {
             const active = chip.key === search.range
@@ -87,9 +89,9 @@ export default async function TransaksiPage({
                 href={salesHref({ ...filters, range: chip.key, page: 1 })}
                 aria-current={active ? "true" : undefined}
                 className={cn(
-                  'inline-flex h-7 items-center rounded-sm border px-2.5 text-sm whitespace-nowrap transition-colors duration-[120ms] ease-out',
+                  'inline-flex h-8 items-center rounded-full border px-3.5 text-sm whitespace-nowrap transition-colors duration-[120ms] ease-out',
                   active
-                    ? 'border-primary-soft bg-primary-soft font-medium text-primary-ink'
+                    ? 'border-primary bg-primary font-medium text-ink-inverse hover:bg-primary-hover'
                     : 'border-border bg-surface text-ink hover:border-border-strong hover:bg-surface-2',
                 )}
               >
@@ -151,7 +153,7 @@ export default async function TransaksiPage({
           <Select
             id="transaksi-metode"
             name="metode"
-            size={32}
+            size={40}
             defaultValue={search.metode ?? ''}
             options={METODE_OPTIONS}
             className="w-[120px]"
@@ -159,13 +161,13 @@ export default async function TransaksiPage({
           <Input
             name="q"
             type="search"
-            size={32}
+            size={40}
             defaultValue={search.q}
             placeholder="Cari no_struk"
             aria-label="Cari no_struk"
             className="w-60"
           />
-          <Button type="submit" size="md" variant="secondary">
+          <Button type="submit" size="lg" variant="secondary">
             Cari
           </Button>
         </form>
