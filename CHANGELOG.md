@@ -9,6 +9,12 @@ Halaman masuk dua panel dan flyer pemasaran.
 
 ### Ditambahkan
 
+- **Manual book PDF** — `docs/manual/toko-pintar-manual.pdf` (13 halaman A4,
+  sumber `toko-pintar-manual.html`, render `tests/ui/render-manual.mjs`):
+  masuk, peran, kasir, produk/stok, transaksi/kas, kasbon/member, laporan,
+  pengaturan, pintasan, troubleshooting, dan akun uji coba.
+- **Akun uji coba** — `tests/ui/create-test-users.mjs` membuat/menyegarkan
+  `pemilik.uji@toko.local`, `admin.uji@toko.local`, `kasir.demo@toko.local`.
 - **Login dua panel responsif** — `/masuk` menampilkan panel merek indigo
   (logo, headline, tiga fitur inti) di samping kartu formulir pada desktop
   (≥1024px); di mobile panel merek menjadi header ringkas dan kartu formulir

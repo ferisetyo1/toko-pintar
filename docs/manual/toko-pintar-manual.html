@@ -1,0 +1,885 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Manual Book — Toko Pintar v0.4.0</title>
+<style>
+  @page { size: A4; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --indigo: #4338ca; --indigo-2: #4f46e5; --soft: #eef2ff; --soft-2: #e0e7ff;
+    --ink: #111827; --muted: #4b5563; --subtle: #6b7280; --line: #e5e7eb; --bg: #f9fafb;
+    --green: #15803d; --green-bg: #f0fdf4; --amber: #a16207; --amber-bg: #fffbeb;
+    --red: #b91c1c; --red-bg: #fef2f2;
+  }
+  html, body { background: #e5e7eb; }
+  body {
+    font-family: "Segoe UI", "Inter", system-ui, -apple-system, sans-serif;
+    color: var(--ink); font-size: 9.6pt; line-height: 1.5;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .page {
+    position: relative; width: 210mm; height: 297mm; overflow: hidden;
+    background: #fff; padding: 15mm 15mm 13mm; page-break-after: always;
+  }
+  .page:last-child { page-break-after: auto; }
+  @media screen { .page { margin: 8mm auto; box-shadow: 0 2mm 8mm rgba(0,0,0,.15); } }
+
+  /* Header/footer */
+  .p-head { display: flex; align-items: center; justify-content: space-between; border-bottom: 0.4mm solid var(--line); padding-bottom: 3mm; margin-bottom: 5mm; }
+  .p-head .crumb { font-size: 7.6pt; letter-spacing: .12em; text-transform: uppercase; color: var(--subtle); font-weight: 700; }
+  .p-head .brandmini { display: flex; align-items: center; gap: 2mm; font-size: 8pt; font-weight: 700; color: var(--indigo); }
+  .p-head .brandmini svg { width: 4.5mm; height: 4.5mm; }
+  .p-foot { position: absolute; left: 15mm; right: 15mm; bottom: 7mm; display: flex; justify-content: space-between; align-items: center; font-size: 7.4pt; color: var(--subtle); border-top: 0.3mm solid var(--line); padding-top: 2.4mm; }
+  .p-num { display: inline-flex; align-items: center; justify-content: center; min-width: 6mm; height: 4.5mm; padding: 0 1.6mm; border-radius: 99px; background: var(--soft); color: var(--indigo); font-weight: 700; }
+
+  h1 { font-size: 19pt; line-height: 1.2; letter-spacing: -.015em; font-weight: 800; }
+  h2 { font-size: 14pt; line-height: 1.25; letter-spacing: -.01em; font-weight: 800; margin-bottom: 2mm; }
+  h3 { font-size: 10.2pt; font-weight: 800; margin-bottom: 1.2mm; }
+  .lead { font-size: 10.4pt; color: var(--muted); line-height: 1.6; }
+  p + p { margin-top: 2mm; }
+  .muted { color: var(--subtle); }
+  .sec { margin-bottom: 5mm; }
+  .sec-title { display: flex; align-items: center; gap: 2.5mm; margin-bottom: 2.6mm; }
+  .sec-title .dot { width: 2mm; height: 2mm; border-radius: 50%; background: var(--indigo-2); flex: none; }
+  .sec-title span { font-size: 8pt; letter-spacing: .12em; text-transform: uppercase; color: var(--indigo); font-weight: 800; }
+  .sec-title h2 { margin: 0; }
+
+  .card { border: 0.35mm solid var(--line); border-radius: 3.5mm; padding: 4mm 4.5mm; background: #fff; }
+  .card.soft { background: var(--bg); }
+  .card.indigo { background: var(--soft); border-color: #c7d2fe; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.4mm; }
+  .mt2 { margin-top: 2mm; } .mt3 { margin-top: 3mm; } .mt4 { margin-top: 4mm; } .mt5 { margin-top: 5mm; }
+
+  ul, ol { padding-left: 4.6mm; }
+  li { margin: 1mm 0; }
+  li::marker { color: var(--indigo-2); font-weight: 700; }
+  .steps { list-style: none; padding: 0; counter-reset: s; }
+  .steps > li { position: relative; padding-left: 8.5mm; margin: 2.4mm 0; counter-increment: s; }
+  .steps > li::before {
+    content: counter(s); position: absolute; left: 0; top: 0; width: 5.6mm; height: 5.6mm;
+    border-radius: 50%; background: var(--indigo-2); color: #fff; font-size: 8pt; font-weight: 800;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .checks { list-style: none; padding: 0; }
+  .checks li { position: relative; padding-left: 6mm; margin: 1.4mm 0; }
+  .checks li::before {
+    content: ""; position: absolute; left: 0; top: 1.5mm; width: 3.2mm; height: 3.2mm; border-radius: 50%;
+    background: var(--soft-2); box-shadow: inset 0 0 0 1mm var(--indigo-2);
+  }
+  kbd { font-family: ui-monospace, Consolas, monospace; font-size: 7.8pt; background: var(--bg); border: 0.3mm solid #d1d5db; border-bottom-width: 0.6mm; border-radius: 1.2mm; padding: 0.2mm 1.4mm; font-weight: 700; }
+  code { font-family: ui-monospace, Consolas, monospace; font-size: 8.4pt; background: var(--bg); border: 0.3mm solid var(--line); border-radius: 1.2mm; padding: 0.1mm 1.2mm; }
+  .tip { border-left: 1mm solid var(--indigo-2); background: var(--soft); border-radius: 0 2.5mm 2.5mm 0; padding: 2.6mm 3.4mm; font-size: 8.8pt; }
+  .warn { border-left: 1mm solid #d97706; background: var(--amber-bg); border-radius: 0 2.5mm 2.5mm 0; padding: 2.6mm 3.4mm; font-size: 8.8pt; }
+  .badge { display: inline-block; font-size: 7.2pt; font-weight: 800; padding: 0.6mm 2mm; border-radius: 99px; background: var(--soft); color: var(--indigo); }
+  .badge.green { background: var(--green-bg); color: var(--green); }
+  .badge.amber { background: var(--amber-bg); color: var(--amber); }
+  .badge.red { background: var(--red-bg); color: var(--red); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 8.6pt; }
+  th { text-align: left; font-size: 7.4pt; letter-spacing: .08em; text-transform: uppercase; color: var(--subtle); background: var(--bg); padding: 2mm 2.2mm; border-bottom: 0.35mm solid var(--line); }
+  td { padding: 2mm 2.2mm; border-bottom: 0.3mm solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  .yes { color: var(--indigo-2); font-weight: 800; }
+  .no { color: #d1d5db; font-weight: 800; }
+
+  .shot { border: 0.4mm solid var(--line); border-radius: 3mm; overflow: hidden; box-shadow: 0 1.6mm 5mm rgba(17,24,39,.10); background: #fff; }
+  .shot img { display: block; width: 100%; height: auto; }
+  .shot-cap { font-size: 7.6pt; color: var(--subtle); margin-top: 1.4mm; text-align: center; }
+
+  /* Cover */
+  .cover { padding: 0; background: linear-gradient(155deg, #eef2ff 0%, #f8faff 48%, #eef2ff 100%); }
+  .cover-blob { position: absolute; top: -45mm; right: -40mm; width: 120mm; height: 120mm; border-radius: 50%; background: linear-gradient(140deg, #4f46e5, #4338ca); opacity: .95; }
+  .cover-blob2 { position: absolute; bottom: -55mm; left: -35mm; width: 105mm; height: 105mm; border-radius: 50%; background: #e0e7ff; opacity: .8; }
+  .cover-inner { position: relative; padding: 18mm 17mm 14mm; height: 100%; display: flex; flex-direction: column; }
+  .cover-brand { display: flex; align-items: center; gap: 3mm; }
+  .logo { width: 11mm; height: 11mm; border-radius: 3mm; background: var(--indigo-2); display: flex; align-items: center; justify-content: center; color: #fff; box-shadow: 0 2mm 4mm rgba(79,70,229,.30); }
+  .logo svg { width: 6mm; height: 6mm; }
+  .cover-brand .name { font-size: 13pt; font-weight: 800; letter-spacing: -.01em; }
+  .cover-brand .tag { font-size: 7.6pt; color: var(--subtle); margin-top: .3mm; }
+  .cover-kicker { margin-top: 24mm; font-size: 8.4pt; letter-spacing: .2em; text-transform: uppercase; color: var(--indigo); font-weight: 800; }
+  .cover h1 { margin-top: 2.5mm; font-size: 38pt; line-height: 1.03; letter-spacing: -.03em; font-weight: 900; }
+  .cover h1 span { color: var(--indigo-2); }
+  .cover .sub { margin-top: 4.5mm; font-size: 11pt; color: var(--muted); max-width: 128mm; line-height: 1.55; }
+  .cover-chips { display: flex; gap: 2.4mm; margin-top: 6mm; flex-wrap: wrap; }
+  .chip { background: #fff; border: 0.35mm solid #dbe3ff; color: var(--indigo); font-size: 8.2pt; font-weight: 800; padding: 1.6mm 3.4mm; border-radius: 99px; display: flex; align-items: center; gap: 1.6mm; }
+  .chip i { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: var(--indigo-2); display: block; }
+  .cover-shot { margin-top: auto; position: relative; z-index: 2; }
+  .cover-shot .browser { border-radius: 4mm; overflow: hidden; border: 0.5mm solid #dbe3ff; background: #fff; box-shadow: 0 6mm 16mm rgba(67,56,202,.16); }
+  .browser-bar { height: 6.5mm; background: #f3f4f6; border-bottom: 0.3mm solid var(--line); display: flex; align-items: center; gap: 1.2mm; padding: 0 3mm; }
+  .browser-bar i { width: 1.6mm; height: 1.6mm; border-radius: 50%; background: #d1d5db; display: block; }
+  .cover-shot img { display: block; width: 100%; height: 78mm; object-fit: cover; object-position: top left; }
+  .cover-meta { display: flex; justify-content: space-between; align-items: center; margin-top: 4.5mm; font-size: 8.4pt; color: var(--subtle); }
+  .cover-meta strong { color: var(--ink); }
+  .cover-url { color: var(--indigo); font-weight: 800; }
+
+  /* TOC */
+  .toc { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6mm 6mm; }
+  .toc a, .toc div { display: flex; align-items: baseline; gap: 2mm; font-size: 9pt; text-decoration: none; color: var(--ink); }
+  .toc .n { width: 6mm; color: var(--indigo); font-weight: 800; font-size: 8pt; flex: none; }
+  .toc .t { white-space: nowrap; }
+  .toc .l { flex: 1; border-bottom: 0.3mm dotted #cbd5e1; transform: translateY(-1mm); }
+  .toc .p { color: var(--subtle); font-size: 8.4pt; }
+
+  .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; }
+  .kpi { border: 0.35mm solid var(--line); border-radius: 3mm; padding: 3mm; background: var(--bg); }
+  .kpi .k { font-size: 7pt; text-transform: uppercase; letter-spacing: .08em; color: var(--subtle); font-weight: 700; }
+  .kpi .v { font-size: 11pt; font-weight: 800; margin-top: .8mm; color: var(--indigo); }
+
+  .faq { display: grid; grid-template-columns: 1fr 1fr; gap: 3.4mm; }
+  .faq .q { font-weight: 800; font-size: 9pt; margin-bottom: .8mm; }
+  .faq .a { font-size: 8.5pt; color: var(--muted); line-height: 1.5; }
+
+  .shot-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 5mm; align-items: start; }
+  .phone-shot { border-radius: 5mm; overflow: hidden; border: 0.5mm solid var(--line); box-shadow: 0 2mm 5mm rgba(17,24,39,.12); background: #fff; }
+  .phone-shot img { display: block; width: 100%; height: auto; }
+
+  .cred { border: 0.35mm solid #c7d2fe; border-radius: 3.5mm; overflow: hidden; }
+  .cred-row { display: grid; grid-template-columns: 24mm 1fr 1fr 22mm; gap: 3mm; padding: 2.8mm 3.4mm; border-bottom: 0.3mm solid #dbe3ff; font-size: 8.8pt; align-items: center; }
+  .cred-row:last-child { border-bottom: none; }
+  .cred-head { background: var(--soft); font-size: 7.2pt; letter-spacing: .08em; text-transform: uppercase; color: var(--indigo); font-weight: 800; }
+  .mono { font-family: ui-monospace, Consolas, monospace; font-size: 8.4pt; }
+</style>
+</head>
+<body>
+
+<!-- ============ 1. COVER ============ -->
+<section class="page cover">
+  <div class="cover-blob"></div>
+  <div class="cover-blob2"></div>
+  <div class="cover-inner">
+    <div class="cover-brand">
+      <div class="logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+          <path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/>
+        </svg>
+      </div>
+      <div>
+        <div class="name">Toko Pintar</div>
+        <div class="tag">Kasir · Stok · Kas · Kasbon · Laporan</div>
+      </div>
+    </div>
+
+    <div class="cover-kicker">Manual Book · Pengguna</div>
+    <h1>Panduan lengkap<br><span>Toko Pintar</span></h1>
+    <p class="sub">Untuk pemilik, admin, dan kasir. Kelola penjualan, stok, kas, kasbon, dan laporan toko dari satu aplikasi web — di laptop maupun HP.</p>
+    <div class="cover-chips">
+      <div class="chip"><i></i>Versi 0.4.0</div>
+      <div class="chip"><i></i>Login email &amp; kata sandi</div>
+      <div class="chip"><i></i>3 peran pengguna</div>
+      <div class="chip"><i></i>Responsif mobile</div>
+    </div>
+
+    <div class="cover-shot">
+      <div class="browser">
+        <div class="browser-bar"><i></i><i></i><i></i></div>
+        <img src="../../marketing/shots/desk-dashboard.png" alt="Dashboard Toko Pintar">
+      </div>
+    </div>
+
+    <div class="cover-meta">
+      <div><strong>Toko Pintar</strong> — POS &amp; pembukuan warung</div>
+      <div class="cover-url">toko-pintar-pied.vercel.app</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2. DAFTAR ISI + SEKILAS ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">Daftar isi</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Navigasi manual</span></div>
+    <h2>Apa yang Anda cari?</h2>
+    <div class="toc mt3">
+      <div><span class="n">01</span><span class="t">Sekilas Toko Pintar</span><span class="l"></span><span class="p">2</span></div>
+      <div><span class="n">07</span><span class="t">Transaksi &amp; Kas</span><span class="l"></span><span class="p">8</span></div>
+      <div><span class="n">02</span><span class="t">Masuk, keluar, ganti sandi</span><span class="l"></span><span class="p">3</span></div>
+      <div><span class="n">08</span><span class="t">Kasbon &amp; Member</span><span class="l"></span><span class="p">9</span></div>
+      <div><span class="n">03</span><span class="t">Peran &amp; hak akses</span><span class="l"></span><span class="p">4</span></div>
+      <div><span class="n">09</span><span class="t">Laporan</span><span class="l"></span><span class="p">10</span></div>
+      <div><span class="n">04</span><span class="t">Dashboard &amp; layar Kasir</span><span class="l"></span><span class="p">5</span></div>
+      <div><span class="n">10</span><span class="t">Pengaturan &amp; pengguna</span><span class="l"></span><span class="p">11</span></div>
+      <div><span class="n">05</span><span class="t">Kasir: diskon, bayar, struk</span><span class="l"></span><span class="p">6</span></div>
+      <div><span class="n">11</span><span class="t">Pintasan, tips, troubleshooting</span><span class="l"></span><span class="p">12</span></div>
+      <div><span class="n">06</span><span class="t">Produk &amp; Stok</span><span class="l"></span><span class="p">7</span></div>
+      <div><span class="n">12</span><span class="t">Lampiran: akun uji coba</span><span class="l"></span><span class="p">13</span></div>
+    </div>
+  </div>
+
+  <div class="sec mt5">
+    <div class="sec-title"><div class="dot"></div><span>01 · Pengenalan</span></div>
+    <h2>Sekilas Toko Pintar</h2>
+    <p class="lead">Toko Pintar adalah aplikasi kasir (POS) dan pembukuan untuk warung atau toko kecil. Satu instalasi melayani satu toko, dengan beberapa akun pengguna yang masuk memakai email dan kata sandi masing-masing.</p>
+    <div class="grid3 mt4">
+      <div class="card soft">
+        <h3>Kasir cepat</h3>
+        <p class="muted" style="font-size:8.6pt">Grid produk, keranjang, diskon rupiah/persen, PPN opsional, tunai/QRIS/transfer/debit/kasbon, kembalian otomatis.</p>
+      </div>
+      <div class="card soft">
+        <h3>Stok yang bisa diaudit</h3>
+        <p class="muted" style="font-size:8.6pt">Setiap perubahan stok tercatat sebagai pergerakan: penjualan, kulakan, dan opname. Ada peringatan stok minimum.</p>
+      </div>
+      <div class="card soft">
+        <h3>Laporan otomatis</h3>
+        <p class="muted" style="font-size:8.6pt">Omzet, HPP, laba kotor, produk terlaris, metode bayar, saldo kas, dan nilai stok dihitung dari transaksi.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec mt5">
+    <div class="sec-title"><div class="dot"></div><span>Yang perlu disiapkan</span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Perangkat</h3>
+        <ul class="checks">
+          <li>Browser modern: Chrome, Edge, Safari, atau Firefox terbaru.</li>
+          <li>Laptop/desktop untuk kasir dan laporan; HP untuk kasir, stok, dan cek laporan.</li>
+          <li>Koneksi internet (data tersimpan di database cloud).</li>
+          <li>Printer thermal 58/80 mm atau Bluetooth (opsional) untuk struk.</li>
+        </ul>
+      </div>
+      <div class="card indigo">
+        <h3>Alamat aplikasi</h3>
+        <p style="font-size:11pt;font-weight:800;color:var(--indigo);margin-top:1mm">toko-pintar-pied.vercel.app</p>
+        <p class="muted mt2" style="font-size:8.6pt">Setiap pengguna masuk lewat <code>/masuk</code> dengan email dan kata sandi yang diberikan pemilik toko. Instalasi baru pertama kali diarahkan ke <code>/setup</code> untuk membuat identitas toko dan pemilik.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">2</span></div>
+</section>
+
+<!-- ============ 3. MASUK ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">02 · Masuk &amp; keluar</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Akun pengguna</span></div>
+    <h2>Masuk ke toko Anda</h2>
+    <p class="lead">Halaman masuk memakai dua panel: panel merek di kiri dan kartu formulir di kanan. Di layar kecil, panel merek berubah menjadi header ringkas dan kartu formulir menumpuk di bawahnya.</p>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <ol class="steps">
+        <li>Buka <strong>toko-pintar-pied.vercel.app</strong>. Jika belum ada sesi, Anda diarahkan ke halaman <strong>Masuk</strong>.</li>
+        <li>Isi <strong>Email</strong> dan <strong>Kata sandi</strong> yang diberikan pemilik toko. Email tidak peka huruf besar/kecil.</li>
+        <li>Perlu melihat sandi yang diketik? Tekan tombol <strong>Tampilkan</strong> di dalam kolom kata sandi. Label berubah menjadi <strong>Sembunyikan</strong>; tekan lagi untuk menutup.</li>
+        <li>Tekan <strong>Masuk</strong>. Anda dibawa ke halaman yang diminta sebelumnya, atau ke Dashboard sesuai peran.</li>
+      </ol>
+      <div class="tip mt3">
+        <strong>Lupa sandi?</strong> Minta pemilik toko mereset kata sandi lewat <strong>Pengaturan → Pengguna</strong> (tombol reset sandi), lalu masuk dengan sandi baru dan ganti lagi di <strong>Pengaturan → Akun</strong>.
+      </div>
+    </div>
+    <div>
+      <div class="shot"><img src="../../marketing/shots/login-desktop.png" alt="Halaman masuk dua panel"></div>
+      <div class="shot-cap">Halaman masuk dua panel di desktop (≥1024 px)</div>
+      <div class="card soft mt3" style="font-size:8.4pt">
+        <strong>Keamanan sesi</strong>
+        <ul class="checks mt2">
+          <li>Kata sandi di-hash dengan scrypt; tidak disimpan sebagai teks biasa.</li>
+          <li>Setelah 5 kali gagal, login dikunci sementara (5 menit).</li>
+          <li>Sesi disimpan di cookie bertanda tangan HMAC dan berakhir otomatis.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec mt5">
+    <div class="sec-title"><div class="dot"></div><span>Keluar &amp; ganti sandi</span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Keluar dari akun</h3>
+        <p class="muted" style="font-size:8.8pt">Buka menu samping di layar kasir atau buka <strong>Pengaturan → Akun</strong>, lalu tekan <strong>Keluar</strong>. Selalu keluar saat memakai perangkat bersama.</p>
+      </div>
+      <div class="card">
+        <h3>Ganti kata sandi sendiri</h3>
+        <p class="muted" style="font-size:8.8pt">Semua peran bisa membuka <strong>Pengaturan → Akun</strong>. Isi kata sandi saat ini, kata sandi baru, ulangi, lalu simpan. Tidak perlu login ulang.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">3</span></div>
+</section>
+
+<!-- ============ 4. PERAN ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">03 · Peran &amp; hak akses</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Tiga peran tetap</span></div>
+    <h2>Siapa boleh membuka apa</h2>
+    <p class="lead">Setiap akun punya satu peran: <strong>Pemilik</strong>, <strong>Admin</strong>, atau <strong>Kasir</strong>. Menu yang tidak diizinkan tidak tampil di navigasi, dan alamat halamannya juga dijaga di server.</p>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <table>
+      <thead>
+        <tr><th>Area</th><th style="width:20mm;text-align:center">Pemilik</th><th style="width:20mm;text-align:center">Admin</th><th style="width:20mm;text-align:center">Kasir</th></tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>Dashboard</strong> — ringkasan hari ini &amp; 7 hari</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Kasir</strong> — buat transaksi, diskon, bayar, struk</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td></tr>
+        <tr><td><strong>Transaksi</strong> — lihat daftar &amp; detail</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td></tr>
+        <tr><td><strong>Void transaksi</strong></td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Produk</strong> — lihat daftar &amp; detail</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td></tr>
+        <tr><td><strong>Produk</strong> — tambah, ubah, arsipkan, kategori</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Stok</strong> — lihat saldo &amp; pergerakan</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td></tr>
+        <tr><td><strong>Stok</strong> — kulakan &amp; opname</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Kas</strong> — buku kas, tutup buku</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Kasbon &amp; Member</strong></td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td></tr>
+        <tr><td><strong>Laporan</strong></td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Pengaturan</strong> — toko, struk, pengguna, data</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="no">—</td><td style="text-align:center" class="no">—</td></tr>
+        <tr><td><strong>Pengaturan → Akun</strong> — ganti sandi sendiri</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td><td style="text-align:center" class="yes">✓</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="grid2 mt4">
+    <div class="card soft">
+      <h3>Pemilik</h3>
+      <p class="muted" style="font-size:8.7pt">Akses penuh. Mengatur identitas toko, PPN, struk, pengguna, dan melihat semua laporan. Minimal satu pemilik aktif harus ada; pemilik tidak bisa mengarsipkan akunnya sendiri.</p>
+    </div>
+    <div class="card soft">
+      <h3>Admin</h3>
+      <p class="muted" style="font-size:8.7pt">Operasional harian: kasir, produk, stok, kas, transaksi/void, kasbon, member, laporan. Tidak bisa membuka Pengaturan toko atau mengelola pengguna.</p>
+    </div>
+  </div>
+  <div class="card soft mt3">
+    <h3>Kasir</h3>
+    <p class="muted" style="font-size:8.7pt">Fokus melayani penjualan: layar kasir, daftar transaksi, melihat produk &amp; stok, serta mencatat kasbon dan member. Tidak bisa void, mengubah produk/stok, membuka kas, atau laporan.</p>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">4</span></div>
+</section>
+
+<!-- ============ 5. DASHBOARD & KASIR ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">04 · Dashboard &amp; layar Kasir</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Ringkasan harian</span></div>
+    <h2>Dashboard</h2>
+    <p class="lead">Dibuka setelah login oleh Pemilik dan Admin. Semua angka mengikuti hari bisnis Asia/Jakarta.</p>
+    <div class="kpi-row mt3">
+      <div class="kpi"><div class="k">Omzet hari ini</div><div class="v">Rp</div></div>
+      <div class="kpi"><div class="k">Transaksi</div><div class="v">#</div></div>
+      <div class="kpi"><div class="k">Laba hari ini</div><div class="v">Rp</div></div>
+      <div class="kpi"><div class="k">Kasbon terbuka</div><div class="v">Rp</div></div>
+    </div>
+    <ul class="checks mt3">
+      <li><strong>Omzet 7 hari</strong> — grafik penjualan satu minggu terakhir.</li>
+      <li><strong>Stok di bawah minimum</strong> — produk yang perlu segera dikulakan, dengan tautan langsung ke opname.</li>
+      <li><strong>Transaksi terakhir</strong> — daftar penjualan terbaru untuk cek cepat.</li>
+    </ul>
+  </div>
+
+  <div class="sec mt5">
+    <div class="sec-title"><div class="dot"></div><span>Alur penjualan</span></div>
+    <h2>Layar Kasir</h2>
+    <p class="lead">Layar kasir dibuat layar penuh dan ramah sentuh, bisa dipakai di laptop maupun HP.</p>
+    <div class="grid2 mt3">
+      <div>
+        <ol class="steps">
+          <li><strong>Cari produk</strong> — ketik nama atau SKU di kolom cari, atau ketuk kartu produk di grid. Filter kategori tersedia di atas grid.</li>
+          <li><strong>Atur keranjang</strong> — tambah/kurangi qty, hapus baris, atau kosongkan keranjang. Subtotal dihitung langsung.</li>
+          <li><strong>Diskon &amp; member (opsional)</strong> — buka <strong>Diskon</strong> untuk nominal rupiah atau persen, pilih member lewat tombol Member bila perlu.</li>
+          <li><strong>Bayar</strong> — tekan <strong>Bayar</strong> (atau <kbd>F2</kbd>), pilih metode, isi uang diterima untuk tunai, lalu konfirmasi.</li>
+          <li><strong>Struk</strong> — setelah transaksi tersimpan, struk tampil. Cetak, kirim ke WhatsApp, atau mulai transaksi baru.</li>
+        </ol>
+      </div>
+      <div>
+        <div class="card soft">
+          <h3>Catatan penting</h3>
+          <ul class="checks">
+            <li>Stok berkurang otomatis saat transaksi tersimpan.</li>
+            <li>Harga modal (HPP) dibekukan pada baris transaksi saat penjualan terjadi.</li>
+            <li>QRIS/transfer/debit <strong>dicatat</strong>, bukan diproses lewat payment gateway — pastikan dana sudah diterima sebelum menyimpan.</li>
+            <li>Kembalian dihitung otomatis untuk pembayaran tunai.</li>
+            <li>Kasbon wajib memilih member; bisa diberi uang muka (DP).</li>
+          </ul>
+        </div>
+        <div class="tip mt3">
+          <strong>Stok minus?</strong> Penjualan saat stok habis hanya diizinkan jika opsi <em>Izinkan penjualan saat stok habis</em> aktif di <strong>Pengaturan → Toko</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">5</span></div>
+</section>
+
+<!-- ============ 6. KASIR LANJUTAN ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">05 · Kasir: diskon, bayar, struk</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="grid2">
+    <div>
+      <div class="sec">
+        <div class="sec-title"><div class="dot"></div><span>Keranjang</span></div>
+        <h3>Diskon</h3>
+        <p class="muted" style="font-size:8.8pt">Tekan <kbd>F4</kbd> atau tombol Diskon. Pilih <strong>Nominal</strong> (rupiah) atau <strong>Persen</strong> (maksimal 100%). Diskon tidak boleh melebihi subtotal; total dan kembalian menyesuaikan otomatis.</p>
+      </div>
+      <div class="sec">
+        <div class="sec-title"><div class="dot"></div><span>Pembayaran</span></div>
+        <h3>Lima metode</h3>
+        <table>
+          <tbody>
+            <tr><td><strong>Tunai</strong></td><td>Isi uang diterima; kurang tidak bisa disimpan, kembalian tampil langsung.</td></tr>
+            <tr><td><strong>QRIS</strong></td><td>Catat pembayaran; tidak menambah saldo kas laci.</td></tr>
+            <tr><td><strong>Transfer</strong></td><td>Catat pembayaran; pastikan dana masuk rekening.</td></tr>
+            <tr><td><strong>Debit</strong></td><td>Catat pembayaran lewat mesin EDC.</td></tr>
+            <tr><td><strong>Kasbon</strong></td><td>Wajib pilih member. Isi DP (opsional); sisa menjadi kasbon member.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="sec">
+        <div class="sec-title"><div class="dot"></div><span>Setelah bayar</span></div>
+        <h3>Struk &amp; transaksi baru</h3>
+        <ul class="checks">
+          <li><strong>Cetak</strong> — struk 58/80 mm mengikuti lebar di Pengaturan → Struk, footer struk, dan identitas toko.</li>
+          <li><strong>WhatsApp</strong> — kirim teks struk ke pelanggan lewat tautan <code>wa.me</code>.</li>
+          <li><strong>Bluetooth</strong> — printer thermal ESC/POS via Web Bluetooth (bila didukung browser).</li>
+          <li><strong>Transaksi baru</strong> — tekan <kbd>F8</kbd> untuk mengosongkan layar dan mulai lagi.</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="phone-shot"><img src="../../marketing/shots/phone-kasir.png" alt="Layar kasir di ponsel"></div>
+      <div class="shot-cap">Layar kasir di ponsel</div>
+      <div class="card soft mt3" style="font-size:8.2pt">
+        <strong>Tanggal transaksi</strong>
+        <p class="muted mt2">Semua transaksi tercatat pada hari bisnis berjalan (Asia/Jakarta) saat disimpan. Void membalik stok dan kas pada tanggal bisnis hari ini, bukan tanggal transaksi asal.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">6</span></div>
+</section>
+
+<!-- ============ 7. PRODUK & STOK ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">06 · Produk &amp; Stok</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Master data</span></div>
+    <h2>Produk</h2>
+    <p class="lead">Pemilik dan Admin dapat menambah, mengubah, mengarsipkan produk, dan mengelola kategori. Kasir hanya bisa melihat daftar dan detail.</p>
+    <div class="grid2 mt3">
+      <div class="card">
+        <h3>Tambah / ubah produk</h3>
+        <p class="muted" style="font-size:8.7pt">Isi <strong>SKU</strong> (unik), <strong>Nama</strong>, <strong>Kategori</strong>, <strong>Satuan</strong> (mis. pcs, kg, liter), <strong>Harga jual</strong>, <strong>Harga modal</strong>, dan <strong>Stok minimum</strong>. Stok awal hanya diisi saat produk dibuat; setelah itu stok berubah lewat transaksi, kulakan, atau opname.</p>
+      </div>
+      <div class="card">
+        <h3>Kategori &amp; arsip</h3>
+        <p class="muted" style="font-size:8.7pt">Kelola kategori lewat tombol Kategori — urutan bisa digeser, kategori yang masih dipakai produk tidak bisa dihapus. Produk yang tidak dijual lagi diarsipkan; riwayat transaksi tetap utuh dan produk arsip hilang dari kasir.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec mt5">
+    <div class="sec-title"><div class="dot"></div><span>Persediaan</span></div>
+    <h2>Stok</h2>
+    <p class="lead">Halaman Stok menampilkan kartu nilai stok (modal &amp; jual), daftar produk di bawah minimum, dan pergerakan stok terbaru.</p>
+    <div class="grid2 mt3">
+      <div class="card indigo">
+        <h3>Kulakan</h3>
+        <ol class="steps" style="margin-top:2mm">
+          <li>Buka <strong>Stok → Kulakan</strong>.</li>
+          <li>Isi supplier/catatan (opsional), lalu cari dan tambah produk.</li>
+          <li>Isi <strong>Qty</strong> dan <strong>Modal per unit</strong>; harga modal produk ikut diperbarui.</li>
+          <li>Periksa total, lalu simpan. Sistem menambah stok dan mencatat kas keluar otomatis.</li>
+        </ol>
+      </div>
+      <div class="card indigo">
+        <h3>Opname</h3>
+        <ol class="steps" style="margin-top:2mm">
+          <li>Buka <strong>Stok → Opname</strong> (atau tautan Opname pada produk stok rendah).</li>
+          <li>Cari produk, isi <strong>hasil hitung fisik</strong>.</li>
+          <li>Sistem menampilkan selisih lebih/kurang; baris selisih 0 tidak menulis pergerakan.</li>
+          <li>Isi alasan, lalu simpan. Hanya selisih yang dicatat sebagai koreksi.</li>
+        </ol>
+      </div>
+    </div>
+    <div class="grid2 mt3">
+      <div class="tip">
+        <strong>Peringatan minimum.</strong> Produk muncul di daftar “Di bawah minimum” bila saldo stok lebih kecil dari stok minimum. Gunakan sebagai daftar belanja harian.
+      </div>
+      <div class="tip">
+        <strong>Jejak audit.</strong> Stok bukan angka bebas. <code>stock_movements</code> adalah sumber kebenaran; saldo produk hanya ringkasan yang dijaga constraint.
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">7</span></div>
+</section>
+
+<!-- ============ 8. TRANSAKSI & KAS ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">07 · Transaksi &amp; Kas</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Riwayat penjualan</span></div>
+    <h2>Transaksi</h2>
+    <p class="lead">Semua peran bisa melihat daftar transaksi. Gunakan chip rentang tanggal, filter metode bayar, pencarian nomor struk, atau filter member.</p>
+    <ul class="checks mt2">
+      <li>Setiap baris menampilkan nomor struk, waktu, kasir, metode, total, dan status <span class="badge green">Selesai</span> atau <span class="badge red">Void</span>.</li>
+      <li>Buka transaksi untuk melihat detail item, HPP beku, diskon, pembayaran, dan struk (cetak ulang kapan saja).</li>
+      <li><strong>Void</strong> (Pemilik/Admin): batalkan transaksi dengan alasan. Stok dikembalikan dan kas dikoreksi pada tanggal bisnis hari ini; transaksi asal tetap tersimpan dengan status Void.</li>
+    </ul>
+  </div>
+
+  <div class="sec mt4">
+    <div class="sec-title"><div class="dot"></div><span>Uang di laci</span></div>
+    <h2>Kas</h2>
+    <p class="lead">Buku kas mencatat uang fisik masuk dan keluar — bukan omzet. Penjualan QRIS/transfer/debit tidak menambah saldo laci; penjualan tunai dan pelunasan kasbon menambah kas.</p>
+    <div class="grid2 mt3">
+      <div class="card">
+        <h3>Catat kas masuk / keluar</h3>
+        <ul class="checks">
+          <li>Tekan <strong>Catat kas</strong>, pilih arah <strong>Masuk</strong> atau <strong>Keluar</strong>.</li>
+          <li>Pilih <strong>Kategori</strong>, isi <strong>Nominal</strong> dan <strong>Keterangan</strong>.</li>
+          <li>Contoh: setoran modal (masuk), bayar listrik atau belanja perlengkapan (keluar).</li>
+        </ul>
+      </div>
+      <div class="card">
+        <h3>Tutup buku harian</h3>
+        <ul class="checks">
+          <li>Hitung uang fisik di laci, lalu buka <strong>Tutup buku</strong>.</li>
+          <li>Isi <strong>Uang dihitung</strong> dan catatan; sistem membandingkan dengan saldo kas sistem.</li>
+          <li>Selisih lebih/kurang tercatat beserta 7 tutup buku terakhir.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="warn mt3">
+      <strong>Penting:</strong> kas mencatat uang laci. Omzet per metode pembayaran dibaca dari laporan penjualan, bukan dari saldo kas.
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">8</span></div>
+</section>
+
+<!-- ============ 9. KASBON & MEMBER ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">08 · Kasbon &amp; Member</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Piutang pelanggan</span></div>
+    <h2>Kasbon</h2>
+    <p class="lead">Kasbon bisa berasal dari transaksi kasir (metode Kasbon) atau dicatat manual. Ringkasan di atas menampilkan total outstanding, jumlah kasbon aktif, dan jatuh tempo 7 hari ke depan.</p>
+    <div class="grid2 mt3">
+      <div class="card">
+        <h3>Kasbon manual</h3>
+        <ol class="steps">
+          <li>Tekan <strong>Kasbon manual</strong>.</li>
+          <li>Cari pelanggan yang sudah ada, atau ketik nama &amp; telepon untuk membuat pelanggan baru.</li>
+          <li>Isi <strong>Nominal</strong>, <strong>Keterangan</strong> (mis. “Beras 5 kg”), dan <strong>Jatuh tempo</strong> bila perlu.</li>
+          <li>Simpan. Kasbon masuk daftar aktif.</li>
+        </ol>
+      </div>
+      <div class="card">
+        <h3>Bayar &amp; hapuskan</h3>
+        <ul class="checks">
+          <li><strong>Bayar</strong> — catat cicilan atau pelunasan. Isi nominal dan tanggal; uang masuk ke kas. Status berubah Lunas bila sisa 0.</li>
+          <li><strong>Hapuskan</strong> — untuk piutang tak tertagih, isi alasan dan ketik nominal sisa untuk konfirmasi. Tercatat di laporan sebagai piutang dihapuskan.</li>
+          <li>Filter status: Aktif, Lunas, Dihapuskan, Semua; bisa dicari per nama/telepon.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec mt5">
+    <div class="sec-title"><div class="dot"></div><span>Direktori pelanggan</span></div>
+    <h2>Member</h2>
+    <p class="lead">Tab <strong>Pelanggan</strong> di halaman Kasbon menampilkan direktori member. Semua peran bisa menambah dan mengelola member.</p>
+    <div class="grid2 mt3">
+      <div class="card soft">
+        <h3>Tambah / edit member</h3>
+        <ul class="checks">
+          <li>Tekan <strong>Member baru</strong>, isi <strong>Nama</strong>, <strong>Telepon</strong>, dan <strong>Catatan</strong>.</li>
+          <li>Member bisa dipilih di kasir untuk transaksi biasa maupun kasbon.</li>
+          <li>Arsipkan member yang tidak aktif — riwayat transaksi tetap utuh.</li>
+        </ul>
+      </div>
+      <div class="card soft">
+        <h3>Ringkasan member</h3>
+        <ul class="checks">
+          <li>Jumlah kunjungan, total belanja, dan transaksi terakhir.</li>
+          <li>Cari berdasarkan nama/telepon; filter member arsip.</li>
+          <li>Dari tabel member bisa membuka kasbon milik pelanggan tersebut.</li>
+        </ul>
+      </div>
+    </div>
+    <div class="tip mt3">
+      <strong>Tips kasbon:</strong> selalu pilih member saat menerima kasbon di kasir. Tanpa member, tombol simpan pembayaran tetap nonaktif untuk metode Kasbon.
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">9</span></div>
+</section>
+
+<!-- ============ 10. LAPORAN ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">09 · Laporan</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Angka toko</span></div>
+    <h2>Laporan</h2>
+    <p class="lead">Laporan bersifat baca-saja untuk Pemilik dan Admin. Semua filter tersimpan di URL sehingga mudah dibagikan atau dibuka ulang.</p>
+  </div>
+
+  <div class="grid2">
+    <div>
+      <div class="sec">
+        <h3>Pilih rentang</h3>
+        <ul class="checks">
+          <li>Chip rentang cepat (hari ini, 7 hari, bulan ini, dst.) atau isi <strong>Dari tanggal</strong> dan <strong>Sampai tanggal</strong>.</li>
+          <li>Urutkan produk terlaris berdasarkan <strong>Qty</strong> atau <strong>Omzet</strong>.</li>
+        </ul>
+      </div>
+      <div class="sec">
+        <h3>KPI utama</h3>
+        <ul class="checks">
+          <li><strong>Omzet</strong> — total penjualan (tanpa void).</li>
+          <li><strong>HPP</strong> — harga pokok dari harga modal yang dibekukan saat transaksi.</li>
+          <li><strong>Laba kotor</strong> — omzet dikurangi HPP, dengan margin.</li>
+          <li><strong>Transaksi</strong>, <strong>rata-rata per transaksi</strong>, dan <strong>piutang dihapuskan</strong>.</li>
+        </ul>
+      </div>
+    </div>
+    <div>
+      <div class="sec">
+        <h3>Rincian laporan</h3>
+        <ul class="checks">
+          <li><strong>Periode</strong> — omzet, HPP, dan laba per tanggal.</li>
+          <li><strong>Metode pembayaran</strong> — jumlah transaksi, omzet, dan persentase per metode.</li>
+          <li><strong>Produk terlaris</strong> — qty dan omzet per produk sesuai urutan pilihan.</li>
+          <li><strong>Kas</strong> — kas masuk, kas keluar, dan saldo.</li>
+          <li><strong>Nilai stok</strong> — nilai persediaan berdasarkan modal dan harga jual.</li>
+        </ul>
+      </div>
+      <div class="tip">
+        <strong>Void dan laporan.</strong> Transaksi void tidak dihitung dalam omzet. Piutang yang dihapuskan tetap tampil sebagai catatan terpisah agar laba tidak menyesatkan.
+      </div>
+    </div>
+  </div>
+
+  <div class="mt4">
+    <div class="shot-row">
+      <div>
+        <div class="phone-shot"><img src="../../marketing/shots/phone-laporan.png" alt="Laporan di ponsel"></div>
+        <div class="shot-cap">Laporan di ponsel</div>
+      </div>
+      <div>
+        <div class="phone-shot"><img src="../../marketing/shots/phone-transaksi.png" alt="Transaksi di ponsel"></div>
+        <div class="shot-cap">Transaksi di ponsel</div>
+      </div>
+      <div class="card indigo" style="height:100%">
+        <h3>Tiga kebiasaan sehat</h3>
+        <ul class="checks">
+          <li>Cek Dashboard setiap pagi untuk stok di bawah minimum.</li>
+          <li>Tutup buku setiap hari setelah menghitung laci.</li>
+          <li>Tinjau Laporan mingguan untuk melihat margin dan produk terlaris.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">10</span></div>
+</section>
+
+<!-- ============ 11. PENGATURAN ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">10 · Pengaturan &amp; pengguna</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Khusus Pemilik</span></div>
+    <h2>Pengaturan</h2>
+    <p class="lead">Halaman ini punya lima tab. Pemilik melihat semuanya; Admin dan Kasir hanya bisa membuka tab <strong>Akun</strong>.</p>
+  </div>
+
+  <div class="card" style="padding:0;overflow:hidden">
+    <table>
+      <thead><tr><th style="width:26mm">Tab</th><th>Isi &amp; fungsi</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Toko</strong></td><td><strong>Profil toko</strong> (nama, alamat, telepon — tampil di struk), <strong>Struk &amp; pajak</strong> (aktifkan PPN, persen PPN, footer struk), <strong>Stok</strong> (izinkan penjualan saat stok habis), dan <strong>Operator</strong> (nama kasir).</td></tr>
+        <tr><td><strong>Akun</strong></td><td>Info akun yang sedang masuk dan formulir <strong>Ubah kata sandi</strong> (sandi saat ini, sandi baru, ulangi). Tombol <strong>Keluar</strong> juga ada di sini.</td></tr>
+        <tr><td><strong>Struk</strong></td><td>Pilih lebar kertas struk <strong>58 mm</strong> atau <strong>80 mm</strong>, dengan pratinjau contoh transaksi.</td></tr>
+        <tr><td><strong>Data</strong></td><td>Ringkasan jumlah data (produk aktif, transaksi, dll.). Hanya baca; reset data contoh dijalankan dari CLI <code>npm run db:reset</code>.</td></tr>
+        <tr><td><strong>Pengguna</strong></td><td>Kelola akun pengguna: tambah, ubah nama/email/peran, reset kata sandi, arsipkan atau pulihkan.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sec mt4">
+    <div class="sec-title"><div class="dot"></div><span>Kelola akun staf</span></div>
+    <h3>Pengaturan → Pengguna</h3>
+    <div class="grid2 mt2">
+      <div class="card soft">
+        <h3>Tambah pengguna</h3>
+        <ol class="steps">
+          <li>Tekan tombol tambah pengguna.</li>
+          <li>Isi <strong>Nama</strong>, <strong>Email</strong> (unik, tidak peka huruf besar/kecil), <strong>Peran</strong>, dan <strong>Kata sandi</strong> (ulangi).</li>
+          <li>Serahkan email &amp; sandi ke staf; minta mereka menggantinya di Pengaturan → Akun.</li>
+        </ol>
+      </div>
+      <div class="card soft">
+        <h3>Aturan penting</h3>
+        <ul class="checks">
+          <li>Minimal satu <strong>pemilik aktif</strong> harus selalu ada.</li>
+          <li>Pemilik tidak dapat mengarsipkan akunnya sendiri.</li>
+          <li>Mengarsipkan pengguna memblokir login-nya, tetapi riwayat transaksi tetap tersimpan.</li>
+          <li>Gunakan <strong>Reset sandi</strong> bila staf lupa kata sandi.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div class="tip mt4">
+    <strong>Instalasi pertama:</strong> jika database masih kosong, aplikasi mengarahkan ke <code>/setup</code>. Isi identitas toko, email, dan kata sandi pemilik, lalu simpan. Setelah itu semua pengguna masuk lewat <code>/masuk</code>.
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">11</span></div>
+</section>
+
+<!-- ============ 12. PINTASAN, TIPS, TROUBLESHOOTING ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">11 · Pintasan, tips, troubleshooting</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Layar kasir</span></div>
+    <h2>Pintasan papan tombol</h2>
+    <p class="muted" style="font-size:8.8pt">Tekan <kbd>?</kbd> saat fokus di luar kolom input untuk membuka daftar pintasan di aplikasi.</p>
+    <div class="card mt3" style="padding:0;overflow:hidden">
+      <table>
+        <tbody>
+          <tr><td style="width:34mm"><kbd>/</kbd></td><td>Fokus dan pilih kolom cari produk</td><td style="width:34mm"><kbd>+</kbd> / <kbd>-</kbd></td><td>Tambah / kurangi qty baris keranjang</td></tr>
+          <tr><td><kbd>F2</kbd></td><td>Buka pembayaran</td><td style="width:34mm"><kbd>Delete</kbd></td><td>Hapus baris keranjang</td></tr>
+          <tr><td><kbd>F4</kbd></td><td>Buka diskon</td><td><kbd>Esc</kbd></td><td>Tutup dialog / bersihkan pencarian</td></tr>
+          <tr><td><kbd>F8</kbd></td><td>Transaksi baru setelah struk</td><td><kbd>Enter</kbd></td><td>Tambah hasil teratas / simpan pembayaran</td></tr>
+          <tr><td><kbd>↑</kbd> / <kbd>↓</kbd></td><td>Pindah fokus antar produk</td><td><kbd>?</kbd></td><td>Buka daftar pintasan</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="sec mt4">
+    <div class="sec-title"><div class="dot"></div><span>Pertanyaan umum</span></div>
+    <h2>Troubleshooting</h2>
+    <div class="faq mt3">
+      <div class="card">
+        <div class="q">Tidak bisa masuk.</div>
+        <div class="a">Periksa email dan sandi. Setelah 5 kali gagal, login dikunci sementara selama 5 menit — tunggu lalu coba lagi. Jika tetap gagal, minta Pemilik mereset sandi di Pengaturan → Pengguna.</div>
+      </div>
+      <div class="card">
+        <div class="q">Menu yang dicari tidak muncul.</div>
+        <div class="a">Peran Anda mungkin tidak memiliki akses. Lihat tabel hak akses (halaman 4). Mis. Kasir tidak melihat Dashboard, Kas, Laporan, atau Pengaturan.</div>
+      </div>
+      <div class="card">
+        <div class="q">Stok tidak sesuai fisik.</div>
+        <div class="a">Lakukan Opname (Stok → Opname), masukkan hasil hitung fisik, dan isi alasan. Sistem mencatat koreksi selisih tanpa mengubah riwayat lama.</div>
+      </div>
+      <div class="card">
+        <div class="q">Salah input transaksi.</div>
+        <div class="a">Minta Pemilik/Admin membuka detail transaksi lalu tekan Void dengan alasan. Stok kembali dan kas dikoreksi pada hari bisnis berjalan.</div>
+      </div>
+      <div class="card">
+        <div class="q">Saldo kas tidak sama dengan omzet.</div>
+        <div class="a">Itu normal. Kas hanya mencatat uang laci (tunai, setoran, pengeluaran). Omzet QRIS/transfer/debit tidak masuk laci — lihat rincian per metode di Laporan.</div>
+      </div>
+      <div class="card">
+        <div class="q">Struk tidak tercetak.</div>
+        <div class="a">Periksa lebar struk di Pengaturan → Struk (58/80 mm) dan dialog cetak browser. Untuk printer Bluetooth, pastikan browser mendukung Web Bluetooth dan printer sudah dipasangkan.</div>
+      </div>
+      <div class="card">
+        <div class="q">Tampilan di HP berantakan?</div>
+        <div class="a">Muat ulang halaman dan tutup tab lama. Aplikasi responsif untuk lebar 320 px ke atas; jika ada masalah, laporkan ukuran layar dan halaman yang dimaksud.</div>
+      </div>
+      <div class="card">
+        <div class="q">Lupa belum mengisi PPN.</div>
+        <div class="a">Pemilik membuka Pengaturan → Toko, mengaktifkan Pajak (PPN), mengisi persen, lalu menyimpan. PPN opsional dan dihitung saat transaksi baru.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">12</span></div>
+</section>
+
+<!-- ============ 13. LAMPIRAN AKUN UJI ============ -->
+<section class="page">
+  <div class="p-head"><div class="crumb">12 · Lampiran</div><div class="brandmini">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+    Toko Pintar</div></div>
+
+  <div class="sec">
+    <div class="sec-title"><div class="dot"></div><span>Untuk pengujian</span></div>
+    <h2>Akun uji coba</h2>
+    <p class="lead">Tiga akun berikut tersedia di <strong>toko-pintar-pied.vercel.app</strong> untuk mencoba setiap peran. Masuk lewat halaman <strong>/masuk</strong>.</p>
+  </div>
+
+  <div class="cred mt3">
+    <div class="cred-row cred-head"><div>Peran</div><div>Email</div><div>Kata sandi</div><div>Halaman awal</div></div>
+    <div class="cred-row"><div><span class="badge">Pemilik</span></div><div class="mono">pemilik.uji@toko.local</div><div class="mono">PemilikUji#2026</div><div>Dashboard</div></div>
+    <div class="cred-row"><div><span class="badge green">Admin</span></div><div class="mono">admin.uji@toko.local</div><div class="mono">AdminUji#2026</div><div>Dashboard</div></div>
+    <div class="cred-row"><div><span class="badge amber">Kasir</span></div><div class="mono">kasir.demo@toko.local</div><div class="mono">KasirDemo#2026</div><div>Kasir</div></div>
+  </div>
+
+  <div class="grid2 mt4">
+    <div class="card">
+      <h3>Skenario uji yang disarankan</h3>
+      <ol class="steps">
+        <li><strong>Login</strong> — coba ketiga akun, tombol Tampilkan/Sembunyikan sandi, dan validasi email/sandi kosong.</li>
+        <li><strong>Pemilik</strong> — cek Dashboard, Pengaturan (toko, struk, pengguna), Laporan, dan Kas.</li>
+        <li><strong>Admin</strong> — buat produk, catat kulakan/opname, transaksi + diskon + void.</li>
+        <li><strong>Kasir</strong> — buat transaksi tunai &amp; kasbon, kirim struk, pastikan menu terlarang tidak muncul.</li>
+        <li><strong>Mobile</strong> — ulangi login dan transaksi dari layar HP.</li>
+      </ol>
+    </div>
+    <div>
+      <div class="warn">
+        <strong>Akun khusus pengujian.</strong> Setelah pengujian selesai, Pemilik dapat mengarsipkan ketiga akun ini lewat <strong>Pengaturan → Pengguna</strong> agar tidak lagi bisa dipakai masuk. Jangan gunakan sandi yang sama dengan akun produksi.
+      </div>
+      <div class="card indigo mt3">
+        <h3>Kontak &amp; bantuan</h3>
+        <p style="font-size:8.8pt">Jika menemukan kendala atau bug saat pengujian, catat langkah reproduksi, halaman yang dibuka, waktu kejadian, dan tangkapan layar. Sertakan pula peran akun yang dipakai.</p>
+        <p class="mono mt2" style="font-size:8.4pt">Toko Pintar v0.4.0 · 2026-12-15</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="card soft mt5" style="text-align:center">
+    <p style="font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:var(--indigo);font-weight:800">Toko Pintar</p>
+    <p style="font-size:15pt;font-weight:800;letter-spacing:-.01em;margin-top:1.5mm">Kasir cepat, stok akurat, laporan otomatis.</p>
+    <p class="muted" style="font-size:8.6pt;margin-top:1.5mm">Manual Book v0.4.0 · toko-pintar-pied.vercel.app</p>
+  </div>
+
+  <div class="p-foot"><span>Toko Pintar · Manual Book v0.4.0</span><span class="p-num">13</span></div>
+</section>
+
+</body>
+</html>

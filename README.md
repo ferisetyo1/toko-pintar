@@ -71,6 +71,8 @@ kata sandi = PIN lamanya; ubah di Pengaturan → Akun.
 | `npm run db:reset` | Kosongkan data contoh; `app_settings` dan `users` (toko + pengguna) tetap. Pakai sebelum toko dipakai sungguhan. |
 | `node tests/ui/login-check.mjs` | Cek UI `/masuk` di 1440/1024/390/320 + toggle sandi + validasi (butuh `npm run dev` dan Chrome). |
 | `node tests/ui/marketing-shots.mjs` | Ambil ulang screenshot aplikasi dan render `marketing/flyer-toko-pintar.png` (butuh `npm run dev` + user demo flyer). |
+| `node tests/ui/create-test-users.mjs` | Buat/segarkan akun uji `pemilik.uji@toko.local`, `admin.uji@toko.local`, `kasir.demo@toko.local` (butuh `--env-file=.env.local`). |
+| `node tests/ui/render-manual.mjs` | Render `docs/manual/toko-pintar-manual.html` → `docs/manual/toko-pintar-manual.pdf` (13 halaman A4). |
 
 ## Struktur
 
