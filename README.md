@@ -13,6 +13,7 @@ POS + pembukuan untuk warung: kasir cepat, stok yang bisa diaudit, kas laci yang
 - **Member** — direktori pelanggan dengan kunjungan, total belanja, dan transaksi terakhir.
 - **Laporan** — omzet, HPP, laba, top produk, split metode bayar, piutang dihapuskan, saldo kas.
 - **Pengaturan** — identitas toko, akun (email & kata sandi), lebar struk, footer struk, PPN, izin stok minus.
+- **Masuk** — halaman login dua panel (merek + formulir) yang responsif; flyer pemasaran di `marketing/flyer.html`.
 
 ## Stack
 
@@ -68,6 +69,8 @@ kata sandi = PIN lamanya; ubah di Pengaturan → Akun.
 | `npm run db:seed` | Isi ulang data contoh (tidak menyentuh baris `app_settings`). |
 | `npm run db:verify` | Cek rekonsiliasi stok, kas, dan penomoran struk. |
 | `npm run db:reset` | Kosongkan data contoh; `app_settings` dan `users` (toko + pengguna) tetap. Pakai sebelum toko dipakai sungguhan. |
+| `node tests/ui/login-check.mjs` | Cek UI `/masuk` di 1440/1024/390/320 + toggle sandi + validasi (butuh `npm run dev` dan Chrome). |
+| `node tests/ui/marketing-shots.mjs` | Ambil ulang screenshot aplikasi dan render `marketing/flyer-toko-pintar.png` (butuh `npm run dev` + user demo flyer). |
 
 ## Struktur
 

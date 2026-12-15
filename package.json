@@ -1,6 +1,6 @@
 {
   "name": "toko-pintar",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -26,6 +26,7 @@
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "puppeteer-core": "^26.1.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"
   }

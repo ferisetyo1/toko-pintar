@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=640, initial-scale=1">
+<title>Flyer Toko Pintar</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 640px; height: 960px; overflow: hidden; }
+  body {
+    font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+    color: #111827;
+    -webkit-font-smoothing: antialiased;
+  }
+  .flyer {
+    position: relative;
+    width: 640px;
+    height: 960px;
+    overflow: hidden;
+    background: linear-gradient(160deg, #f3f5fc 0%, #eef1f8 55%, #f5f6fb 100%);
+  }
+  .blob {
+    position: absolute;
+    top: -210px;
+    right: -190px;
+    width: 490px;
+    height: 490px;
+    border-radius: 50%;
+    background: #4f46e5;
+  }
+  .dots {
+    position: absolute;
+    left: 18px;
+    top: 628px;
+    width: 64px;
+    height: 64px;
+    background-image: radial-gradient(#c7d2fe 1.2px, transparent 1.2px);
+    background-size: 8px 8px;
+    opacity: .8;
+  }
+
+  /* Brand */
+  .brand { position: absolute; left: 36px; top: 24px; display: flex; align-items: center; gap: 10px; z-index: 3; }
+  .logo {
+    width: 38px; height: 38px; border-radius: 11px; background: #4f46e5;
+    display: flex; align-items: center; justify-content: center; color: #fff;
+    box-shadow: 0 8px 16px rgba(79, 70, 229, .28);
+  }
+  .brand-name { font-size: 17px; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+  .brand-tag { margin-top: 2px; font-size: 9px; color: #6b7280; letter-spacing: .01em; }
+
+  /* Hero copy */
+  .headline {
+    position: absolute; left: 36px; top: 78px; width: 290px; z-index: 3;
+    font-size: 32px; line-height: 1.08; font-weight: 900; letter-spacing: -.025em;
+  }
+  .headline span { color: #4f46e5; }
+  .lead {
+    position: absolute; left: 36px; top: 228px; width: 278px; z-index: 3;
+    font-size: 10px; line-height: 1.55; color: #4b5563;
+  }
+  .pill {
+    position: absolute; left: 36px; top: 292px; width: 282px; z-index: 3;
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 12px; border-radius: 12px; background: #4f46e5; color: #fff;
+    box-shadow: 0 12px 22px rgba(79, 70, 229, .25);
+  }
+  .pill-icon {
+    width: 26px; height: 26px; flex: none; border-radius: 50%;
+    background: rgba(255, 255, 255, .18);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .pill strong { display: block; font-size: 10.5px; font-weight: 700; line-height: 1.3; }
+  .pill span { display: block; margin-top: 1px; font-size: 8.2px; line-height: 1.35; color: #e0e7ff; }
+
+  /* Hero devices */
+  .devices { position: absolute; right: 10px; top: 62px; width: 330px; height: 290px; z-index: 2; }
+  .browser {
+    position: absolute; right: 96px; top: 48px; width: 212px; height: 156px;
+    border-radius: 9px; background: #fff; border: 1px solid #e5e7eb; overflow: hidden;
+    box-shadow: 0 20px 38px rgba(17, 24, 39, .20);
+  }
+  .browser-bar {
+    height: 13px; background: #f3f4f6; display: flex; align-items: center; gap: 3px; padding: 0 6px;
+    border-bottom: 1px solid #e5e7eb;
+  }
+  .browser-bar i { width: 3.5px; height: 3.5px; border-radius: 50%; background: #d1d5db; }
+  .browser img { display: block; width: 100%; height: 143px; object-fit: cover; object-position: top left; }
+  .phone {
+    position: absolute; background: #111827; padding: 4px; overflow: hidden;
+    box-shadow: 0 20px 36px rgba(17, 24, 39, .26);
+  }
+  .phone .screen { width: 100%; height: 100%; border-radius: inherit; overflow: hidden; background: #fff; }
+  .phone img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  .phone-front { right: 0; top: 10px; width: 112px; height: 234px; border-radius: 20px; }
+  .phone-front .screen { border-radius: 16px; }
+  .phone-front::after {
+    content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 7px; border-radius: 99px; background: #111827;
+  }
+
+  /* Feature card */
+  .feature-card {
+    position: absolute; left: 36px; top: 412px; width: 568px; height: 188px; z-index: 4;
+    background: #fff; border-radius: 16px; border: 1px solid #eef0f6;
+    box-shadow: 0 12px 30px rgba(17, 24, 39, .07);
+    padding: 26px 24px;
+  }
+  .feature-copy { width: 270px; }
+  .feature-copy h3 { font-size: 14.5px; font-weight: 800; line-height: 1.25; letter-spacing: -.01em; }
+  .feature-copy > p { margin-top: 7px; font-size: 9.4px; line-height: 1.55; color: #4b5563; }
+  .checks { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+  .checks li { display: flex; align-items: flex-start; gap: 7px; font-size: 9.2px; line-height: 1.35; color: #374151; }
+  .checks svg { flex: none; margin-top: 1px; color: #4f46e5; }
+  .card-phones { position: absolute; right: 22px; top: -26px; width: 220px; height: 232px; }
+  .card-phones .phone-back { left: 0; top: 22px; width: 106px; height: 208px; border-radius: 18px; transform: rotate(-7deg); }
+  .card-phones .phone-back .screen { border-radius: 14px; }
+  .card-phones .phone-card-front { right: 0; top: 0; width: 114px; height: 228px; border-radius: 20px; }
+  .card-phones .phone-card-front .screen { border-radius: 16px; }
+  .card-phones .phone-card-front::after {
+    content: ""; position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+    width: 34px; height: 7px; border-radius: 99px; background: #111827;
+  }
+
+  /* Benefits */
+  .benefits-title {
+    position: absolute; left: 0; top: 626px; width: 640px; text-align: center;
+    font-size: 12.5px; font-weight: 800; letter-spacing: .07em; color: #111827;
+  }
+  .benefits-title span { color: #4f46e5; }
+  .benefits {
+    position: absolute; left: 36px; top: 650px; width: 568px;
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
+  }
+  .benefit {
+    height: 110px; background: #fff; border-radius: 12px; border: 1px solid #eef0f6;
+    box-shadow: 0 6px 16px rgba(17, 24, 39, .04);
+    padding: 12px 8px 10px; text-align: center;
+  }
+  .benefit-icon {
+    width: 28px; height: 28px; margin: 0 auto 8px; border-radius: 8px;
+    background: #eef2ff; color: #4f46e5;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .benefit h4 { font-size: 8.3px; font-weight: 800; letter-spacing: .015em; color: #111827; }
+  .benefit p { margin-top: 4px; font-size: 7.6px; line-height: 1.45; color: #6b7280; }
+
+  /* CTA */
+  .cta {
+    position: absolute; left: 36px; top: 806px; width: 568px; height: 64px; z-index: 4;
+    display: flex; align-items: center; gap: 12px;
+    padding: 0 18px; border-radius: 16px; background: #4f46e5; color: #fff;
+    box-shadow: 0 16px 30px rgba(79, 70, 229, .28);
+  }
+  .cta-icon {
+    width: 34px; height: 34px; flex: none; border-radius: 10px;
+    background: rgba(255, 255, 255, .16);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .cta-copy strong { display: block; font-size: 12.5px; font-weight: 800; line-height: 1.25; }
+  .cta-copy span { display: block; margin-top: 2px; font-size: 8.4px; line-height: 1.35; color: #e0e7ff; }
+  .cta-right { margin-left: auto; text-align: right; }
+  .cta-url {
+    display: inline-block; background: #fff; color: #3730a3;
+    font-size: 11px; font-weight: 800; letter-spacing: -.01em;
+    padding: 8px 14px; border-radius: 8px;
+  }
+  .cta-sub { margin-top: 4px; font-size: 7.6px; color: #e0e7ff; }
+
+  /* Footer */
+  .footer {
+    position: absolute; left: 36px; right: 36px; bottom: 22px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .badges { display: flex; align-items: center; gap: 13px; }
+  .badge { display: flex; align-items: center; gap: 4px; font-size: 8px; color: #4b5563; }
+  .badge svg { color: #4f46e5; flex: none; }
+  .credit { font-size: 8px; color: #9ca3af; }
+</style>
+</head>
+<body>
+<div class="flyer">
+  <div class="blob"></div>
+  <div class="dots"></div>
+
+  <header class="brand">
+    <div class="logo">
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/>
+        <path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/>
+      </svg>
+    </div>
+    <div>
+      <div class="brand-name">Toko Pintar</div>
+      <div class="brand-tag">Kasir · Stok · Laporan</div>
+    </div>
+  </header>
+
+  <h2 class="headline">
+    KASIR CEPAT.<br>STOK AKURAT.<br>LAPORAN &amp; LABA<br><span>OTOMATIS.</span>
+  </h2>
+  <p class="lead">
+    Kelola toko dari desktop maupun HP. Catat penjualan, stok, kas, dan kasbon
+    tanpa buku catatan terpisah — semua angka terhitung rapi.
+  </p>
+  <div class="pill">
+    <div class="pill-icon">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 22s7-5.5 7-12a7 7 0 1 0-14 0c0 6.5 7 12 7 12Z"/><circle cx="12" cy="10" r="2.5"/>
+      </svg>
+    </div>
+    <div>
+      <strong>Semua transaksi tercatat otomatis.</strong>
+      <span>Kasir, stok, dan kas jadi satu — tidak ada hitungan dobel.</span>
+    </div>
+  </div>
+
+  <div class="devices">
+    <div class="browser">
+      <div class="browser-bar"><i></i><i></i><i></i></div>
+      <img src="shots/desk-dashboard.png" alt="Dashboard Toko Pintar">
+    </div>
+    <div class="phone phone-front">
+      <div class="screen"><img src="shots/phone-kasir.png" alt="Kasir Toko Pintar di ponsel"></div>
+    </div>
+  </div>
+
+  <section class="feature-card">
+    <div class="feature-copy">
+      <h3>Satu dasbor untuk kasir, stok, kas, dan laporan.</h3>
+      <p>Aplikasi web — dibuka dari browser desktop atau HP. Tanpa instal, tanpa buku catatan.</p>
+      <ul class="checks">
+        <li>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+          Papan penjualan harian: omzet, transaksi, laba, kasbon.
+        </li>
+        <li>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+          Stok berkurang otomatis; struk siap cetak atau dibagikan.
+        </li>
+        <li>
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>
+          Akses sesuai peran: pemilik, admin, dan kasir.
+        </li>
+      </ul>
+    </div>
+    <div class="card-phones">
+      <div class="phone phone-back">
+        <div class="screen"><img src="shots/phone-transaksi.png" alt="Daftar transaksi di ponsel"></div>
+      </div>
+      <div class="phone phone-card-front">
+        <div class="screen"><img src="shots/phone-laporan.png" alt="Laporan Toko Pintar di ponsel"></div>
+      </div>
+    </div>
+  </section>
+
+  <h3 class="benefits-title">KEUNTUNGAN <span>TOKO PINTAR</span></h3>
+  <div class="benefits">
+    <div class="benefit">
+      <div class="benefit-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2 3h2.2l2.3 11.2a2 2 0 0 0 2 1.6h8.4a2 2 0 0 0 2-1.6L21 7H5.2"/></svg>
+      </div>
+      <h4>KASIR CEPAT</h4>
+      <p>Transaksi beberapa ketukan. Tunai, QRIS, transfer, debit.</p>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></svg>
+      </div>
+      <h4>STOK AKURAT</h4>
+      <p>Berkurang tiap jual. Kulakan dan opname tercatat.</p>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M16 12h4v4h-4a2 2 0 0 1 0-4z"/></svg>
+      </div>
+      <h4>KAS &amp; KASBON</h4>
+      <p>Kas masuk-keluar, kasbon pelanggan, cicilan.</p>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20v-6M11 20V6M17 20v-9"/><path d="M3 20h18"/></svg>
+      </div>
+      <h4>LAPORAN OTOMATIS</h4>
+      <p>Omzet, HPP, laba kotor, produk terlaris per periode.</p>
+    </div>
+    <div class="benefit">
+      <div class="benefit-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M16 5.5a3 3 0 0 1 0 5.6M17.5 14.2a5.2 5.2 0 0 1 3 4.8"/></svg>
+      </div>
+      <h4>MULTI PERAN</h4>
+      <p>Pemilik, admin, kasir. Akses sesuai peran.</p>
+    </div>
+  </div>
+
+  <div class="cta">
+    <div class="cta-icon">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 3h12v18l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L6 21z"/><path d="M9 8h6M9 12h6"/>
+      </svg>
+    </div>
+    <div class="cta-copy">
+      <strong>Coba demonya sekarang.</strong>
+      <span>Login aman dengan email dan kata sandi dari pemilik toko.</span>
+    </div>
+    <div class="cta-right">
+      <div class="cta-url">toko-pintar-pied.vercel.app</div>
+      <div class="cta-sub">Kasir · Stok · Kas · Kasbon · Laporan</div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="badges">
+      <div class="badge">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 4 6v6c0 5 3.4 8.2 8 9 4.6-.8 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+        Aman (HTTPS)
+      </div>
+      <div class="badge">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></svg>
+        Mobile friendly
+      </div>
+      <div class="badge">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="6" y="14" width="12" height="7" rx="1"/><path d="M6 18H4a2 2 0 0 1-2-2v-4a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4a2 2 0 0 1-2 2h-2"/></svg>
+        Siap cetak struk
+      </div>
+      <div class="badge">
+        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v7c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12v7c0 1.7 3.6 3 8 3s8-1.3 8-3v-7"/></svg>
+        Data tersimpan
+      </div>
+    </div>
+    <div class="credit">Feri Setyo Efendi · Toko Pintar v0.4.0</div>
+  </footer>
+</div>
+</body>
+</html>

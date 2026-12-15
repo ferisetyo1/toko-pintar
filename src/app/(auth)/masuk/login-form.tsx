@@ -18,6 +18,7 @@ function mmss(total: number) {
 export function LoginForm({ shopName, next }: { shopName: string; next: string }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
@@ -64,61 +65,87 @@ export function LoginForm({ shopName, next }: { shopName: string; next: string }
   }
 
   const locked = secondsLeft > 0;
+  const busy = pending || locked;
 
   return (
-    <section className="rounded-lg border border-border bg-surface p-8">
-      <div className="flex flex-col gap-4">
-        <header>
-          <h1 className="text-sm font-semibold text-ink">{shopName}</h1>
-          <p className="text-2xs font-medium tracking-[0.04em] text-ink-muted uppercase">Masuk</p>
-        </header>
+    <section className="rounded-[20px] border border-border bg-surface p-6 shadow-popover sm:p-10">
+      <header>
+        <p className="text-2xs font-semibold tracking-[0.06em] text-primary uppercase">
+          Selamat datang kembali
+        </p>
+        <h1 className="mt-3 text-[22px] leading-7 font-semibold tracking-tight text-ink sm:text-[28px] sm:leading-9">
+          Masuk ke toko Anda
+        </h1>
+        <p className="mt-2.5 text-sm leading-5 text-ink-muted sm:text-base sm:leading-[22px]">
+          <span className="font-medium text-ink">{shopName}</span> — gunakan email dan kata
+          sandi yang diberikan pemilik toko.
+        </p>
+      </header>
 
-        <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
-          <Field label="Email" htmlFor="email" error={error ?? undefined}>
-            <Input
-              id="email"
-              ref={emailRef}
-              type="email"
-              size={40}
-              autoFocus
-              autoComplete="email"
-              inputMode="email"
-              maxLength={120}
-              disabled={pending || locked}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </Field>
-          <Field
-            label="Kata sandi"
-            htmlFor="password"
-            hint={locked ? `Coba lagi dalam ${mmss(secondsLeft)}` : undefined}
-          >
+      <form onSubmit={submit} className="mt-6 flex flex-col gap-4 sm:mt-7" noValidate>
+        <Field label="Email" htmlFor="email" error={error ?? undefined}>
+          <Input
+            id="email"
+            ref={emailRef}
+            type="email"
+            size={44}
+            autoFocus
+            autoComplete="email"
+            inputMode="email"
+            maxLength={120}
+            invalid={Boolean(error)}
+            disabled={busy}
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+        </Field>
+        <Field
+          label="Kata sandi"
+          htmlFor="password"
+          hint={locked ? `Coba lagi dalam ${mmss(secondsLeft)}` : undefined}
+        >
+          <div className="relative">
             <Input
               id="password"
               ref={passwordRef}
-              type="password"
-              size={40}
+              type={showPassword ? "text" : "password"}
+              size={44}
               autoComplete="current-password"
               maxLength={72}
-              disabled={pending || locked}
+              disabled={busy}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
+              className="pr-28"
             />
-          </Field>
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-pressed={showPassword}
+              aria-controls="password"
+              disabled={busy}
+              className="absolute inset-y-0 right-0 flex items-center rounded-[10px] px-3 text-xs font-semibold text-primary transition-colors duration-[120ms] ease-out hover:bg-primary-soft disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              {showPassword ? "Sembunyikan" : "Tampilkan"}
+            </button>
+          </div>
+        </Field>
 
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            full
-            loading={pending}
-            disabled={locked}
-          >
-            {locked ? `Tunggu ${mmss(secondsLeft)}` : "Masuk"}
-          </Button>
-        </form>
-      </div>
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          full
+          loading={pending}
+          disabled={locked}
+          className="mt-1 h-11"
+        >
+          {locked ? `Tunggu ${mmss(secondsLeft)}` : "Masuk"}
+        </Button>
+      </form>
+
+      <p className="mt-5 text-center text-xs leading-4 text-ink-subtle">
+        Belum punya akses? Hubungi pemilik toko.
+      </p>
     </section>
   );
 }

@@ -3,6 +3,33 @@
 Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Versi mengikuti
 `package.json`; tanggal memakai zona bisnis Asia/Jakarta.
 
+## [0.4.0] — 2026-12-15
+
+Halaman masuk dua panel dan flyer pemasaran.
+
+### Ditambahkan
+
+- **Login dua panel responsif** — `/masuk` menampilkan panel merek indigo
+  (logo, headline, tiga fitur inti) di samping kartu formulir pada desktop
+  (≥1024px); di mobile panel merek menjadi header ringkas dan kartu formulir
+  menumpuk di atasnya. Nama toko dari pengaturan tampil di kartu.
+- **Tampilkan/sembunyikan kata sandi** — tombol teks dengan `aria-pressed` dan
+  `aria-controls`; fokus tidak berpindah, label berganti
+  `Tampilkan`/`Sembunyikan`.
+- **Flyer Toko Pintar** — `marketing/flyer.html` (640×960) dan hasil render
+  2× `marketing/flyer-toko-pintar.png`, memakai screenshot asli aplikasi.
+- **Pemeriksaan UI manual** — `tests/ui/login-check.mjs` (viewport 1440/1024/
+  390/320, toggle, validasi) dan `tests/ui/marketing-shots.mjs` (screenshot +
+  render flyer).
+
+### Diubah
+
+- `(auth)/layout.tsx` menjadi landmark `<main>` penuh; batas lebar 360px
+  dipindah ke kartu formulir (`max-w-[440px]`).
+- Input email/kata sandi dan tombol Masuk memakai tinggi 44px (target sentuh).
+- Validasi, error, throttle 5 menit, `next`, dan aturan sesi/setup tidak
+  berubah.
+
 ## [0.3.0] — 2026-12-15
 
 Login email + kata sandi dan tampilan responsif di HP.
