@@ -39,6 +39,8 @@ export interface ReceiptSale {
   metode: Metode
   subtotal: number
   diskon: number
+  promoNama?: string
+  promoDiskon?: number
   ppnPersen: number
   ppnNominal: number
   total: number
@@ -128,6 +130,10 @@ export function receiptLines(sale: ReceiptSale, settings: ReceiptSettings): Bari
   out.push({ teks: '', separator: true })
   out.push({ teks: row('Subtotal', uang(sale.subtotal), width) })
   if (sale.diskon > 0) out.push({ teks: row('Diskon', uang(-sale.diskon), width) })
+  if ((sale.promoDiskon ?? 0) > 0) {
+    const label = sale.promoNama?.trim() ? `Promo ${sale.promoNama.trim()}` : 'Promo'
+    out.push({ teks: row(label, uang(-(sale.promoDiskon ?? 0)), width) })
+  }
   if (sale.ppnNominal > 0) {
     out.push({ teks: row(`PPN ${sale.ppnPersen}%`, uang(sale.ppnNominal), width) })
   }
@@ -197,8 +203,9 @@ function latin1(teks: string): number[] {
 
 /**
  * ESC/POS byte sequence: init, centered bold header, item lines, totals, footer,
- * feed 3, cut. Width follows `settings.strukLebar` (58mm → 32, 80mm → 48 cols).
- * Chunking is the transport's job (Web Bluetooth writes ≤100 bytes per call).
+ * feed 3, cut, then a drawer kick for `tunai`. Width follows `settings.strukLebar`
+ * (58mm → 32, 80mm → 48 cols). Chunking is the transport's job (Web Bluetooth
+ * writes ≤100 bytes per call).
  */
 export function buildEscPos(
   sale: ReceiptSale,
@@ -237,5 +244,7 @@ export function buildEscPos(
   line()
   line()
   push(0x1d, 0x56, 0x42, 0x00) // GS V B 0 — partial cut
+  // Cash drawer kick (ESC p 0 0x19 0xFA) only for cash sales, after the cut.
+  if (sale.metode === 'tunai') push(0x1b, 0x70, 0x00, 0x19, 0xfa)
   return Uint8Array.from(bytes)
 }

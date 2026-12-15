@@ -126,6 +126,7 @@ export class Run {
   kasEntryIds: string[] = []
   pelangganIds: string[] = []
   produkIds: string[] = []
+  promoIds: string[] = []
   /** Seeded rows the test touched: cleanup removes the movements it added. */
   dipakaiProduk: string[] = []
   /** Any `ref_id` the test's own batches wrote (kulakan ids, opname ids). */
@@ -150,6 +151,9 @@ export class Run {
   }
   produk(...id: string[]): void {
     this.produkIds.push(...id)
+  }
+  promo(...id: string[]): void {
+    this.promoIds.push(...id)
   }
   pakaiProduk(...id: string[]): void {
     this.dipakaiProduk.push(...id)
@@ -188,6 +192,12 @@ export class Run {
       // 6. lines, then the sales that own them
       sql`delete from sale_lines where sale_id = any(${sale}::text[])`,
       sql`delete from sales where id = any(${sale}::text[])`,
+      // 6b. promos created by the test
+      sql`delete from promos where id = any(${this.promoIds}::text[])`,
+      // 6c. bundle links before the products they reference
+      sql`delete from bundle_items
+           where produk_id = any(${this.produkIds}::text[])
+              or komponen_id = any(${this.produkIds}::text[])`,
       // 7. closures opened by the close test
       sql`delete from kas_closures where tanggal = any(${this.closureTanggal}::text[]::date[])`,
       // 8. seeded products: cache recomputed from the remaining ledger
@@ -217,6 +227,10 @@ export class Run {
             (select count(*)::int from kasbon_payments where kasbon_id = any(${this.kasbonIds}::text[])) as kasbon_payments,
             (select count(*)::int from kas_closures where tanggal = any(${this.closureTanggal}::text[]::date[])) as kas_closures,
             (select count(*)::int from products where id = any(${this.produkIds}::text[])) as products,
+            (select count(*)::int from promos where id = any(${this.promoIds}::text[])) as promos,
+            (select count(*)::int from bundle_items
+              where produk_id = any(${this.produkIds}::text[])
+                 or komponen_id = any(${this.produkIds}::text[])) as bundle_items,
             (select count(*)::int from pelanggan where id = any(${this.pelangganIds}::text[])) as pelanggan`
   }
 }

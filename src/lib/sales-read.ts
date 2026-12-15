@@ -84,6 +84,9 @@ export interface SaleDetail {
   diskonTipe: 'nominal' | 'persen'
   diskonInput: number
   diskon: number
+  promoId: string | null
+  promoNama: string
+  promoDiskon: number
   ppnPersen: number
   ppnNominal: number
   total: number
@@ -125,6 +128,9 @@ interface SaleDetailDbRow {
   diskon_tipe: string
   diskon_input: number
   diskon: number
+  promo_id: string | null
+  promo_nama: string
+  promo_diskon: number
   ppn_persen: number
   ppn_nominal: number
   total: number
@@ -169,6 +175,8 @@ interface ReceiptDbRow {
   metode: string
   subtotal: number
   diskon: number
+  promo_nama: string
+  promo_diskon: number
   ppn_persen: number
   ppn_nominal: number
   total: number
@@ -305,6 +313,9 @@ export async function getSaleDetail(id: string): Promise<SaleDetail | null> {
     diskonTipe: r.diskon_tipe === 'persen' ? 'persen' : 'nominal',
     diskonInput: r.diskon_input,
     diskon: r.diskon,
+    promoId: r.promo_id ?? null,
+    promoNama: r.promo_nama ?? '',
+    promoDiskon: r.promo_diskon ?? 0,
     ppnPersen: r.ppn_persen,
     ppnNominal: r.ppn_nominal,
     total: r.total,
@@ -362,7 +373,8 @@ export async function getReceipt(
   const [saleRows, settingsRows] = await readBatch([
     sql.query(
       `select s.id, s.no_struk, s.tanggal::text as tanggal, s.created_at, s.kasir, s.metode,
-              s.subtotal, s.diskon, s.ppn_persen, s.ppn_nominal, s.total, s.dibayar, s.kembalian,
+              s.subtotal, s.diskon, s.promo_nama, s.promo_diskon,
+              s.ppn_persen, s.ppn_nominal, s.total, s.dibayar, s.kembalian,
               p.nama as pelanggan_nama,
               p.telepon as pelanggan_telepon,
               (select coalesce(json_agg(json_build_object(
@@ -401,6 +413,8 @@ export async function getReceipt(
       metode: r.metode as Metode,
       subtotal: r.subtotal,
       diskon: r.diskon,
+      promoNama: r.promo_nama ?? '',
+      promoDiskon: r.promo_diskon ?? 0,
       ppnPersen: r.ppn_persen,
       ppnNominal: r.ppn_nominal,
       total: r.total,
@@ -419,6 +433,35 @@ export async function getReceipt(
       strukLebar: s?.struk_lebar === '58' ? '58' : '80',
     },
   }
+}
+
+/** All sales for one member, newest first, void included (member history page). */
+export async function listMemberSales(
+  memberId: string,
+  limit = 200,
+): Promise<SaleListRow[]> {
+  const rows = (await sql.query(
+    `select s.id, s.no_struk, s.created_at, s.jumlah_item, s.total, s.metode, s.status,
+            p.nama as pelanggan_nama,
+            (select k.id from kasbons k where k.sale_id = s.id) as kasbon_id
+       from sales s
+       left join pelanggan p on p.id = s.pelanggan_id
+      where s.pelanggan_id = $1
+      order by s.created_at desc, s.id
+      limit $2`,
+    [memberId, limit],
+  )) as unknown as SaleListDbRow[]
+  return rows.map((r) => ({
+    id: r.id,
+    noStruk: r.no_struk,
+    createdAt: isoAt(r.created_at),
+    jumlahItem: r.jumlah_item,
+    total: r.total,
+    metode: r.metode as Metode,
+    status: statusOf(r.status),
+    pelangganNama: r.pelanggan_nama,
+    kasbonId: r.kasbon_id,
+  }))
 }
 
 /** Void flag only — the receipt view model carries no status by design. */

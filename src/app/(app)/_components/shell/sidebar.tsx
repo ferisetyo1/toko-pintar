@@ -25,6 +25,7 @@ const ITEMS: { href: string; label: string; area: Area; badge?: keyof ShellBadge
   { href: "/kas", label: "Kas", area: "kas" },
   { href: "/kasbon", label: "Kasbon", area: "kasbon", badge: "kasbon" },
   { href: "/member", label: "Member", area: "member" },
+  { href: "/promo", label: "Promo", area: "promo" },
   { href: "/laporan", label: "Laporan", area: "laporan" },
   { href: "/pengaturan", label: "Pengaturan", area: "pengaturan" },
 ];
@@ -136,7 +137,7 @@ export function Sidebar({
             onClick={toggle}
           />
         </span>
-        {collapsed ? null : <span className="text-2xs text-ink-subtle">v0.3.0</span>}
+        {collapsed ? null : <span className="text-2xs text-ink-subtle">v0.5.0</span>}
       </div>
     </aside>
   );

@@ -22,6 +22,7 @@ export type Area =
   | 'kas'
   | 'kasbon'
   | 'member'
+  | 'promo'
   | 'laporan'
   | 'pengaturan'
   | 'pengguna'
@@ -43,6 +44,7 @@ const AREAS: Record<Area, readonly Role[]> = {
   kas: STAFF,
   kasbon: ALL,
   member: ALL,
+  promo: STAFF,
   laporan: STAFF,
   pengaturan: OWNER,
   pengguna: OWNER,

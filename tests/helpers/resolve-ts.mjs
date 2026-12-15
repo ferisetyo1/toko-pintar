@@ -6,7 +6,12 @@
 //
 // Registered from `tests/helpers/ts.ts`; only `.ts` files under the repo are
 // affected, and only when the plain specifier is genuinely missing.
+const srcRoot = new URL('../../src/', import.meta.url)
+
 export async function resolve(specifier, context, next) {
+  if (specifier.startsWith('@/')) {
+    return next(new URL(`${specifier.slice(2)}.ts`, srcRoot).href, context)
+  }
   try {
     return await next(specifier, context)
   } catch (e) {

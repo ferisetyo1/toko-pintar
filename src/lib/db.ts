@@ -23,6 +23,10 @@ export type ErrorCode =
   | 'SETUP_DITUTUP'
   | 'VALIDASI'
   | 'SKU_DUPLIKAT'
+  | 'BARCODE_DIPAKAI'
+  | 'BUNDEL_TIDAK_VALID'
+  | 'PROMO_TIDAK_VALID'
+  | 'PROMO_TIDAK_BERLAKU'
   | 'PRODUK_TIDAK_VALID'
   | 'STOK_KURANG'
   | 'DISKON_TERLALU_BESAR'
@@ -50,6 +54,10 @@ const PESAN: Record<ErrorCode, string> = {
   SETUP_DITUTUP: 'Toko sudah disiapkan.',
   VALIDASI: 'Data tidak valid.',
   SKU_DUPLIKAT: 'SKU sudah dipakai produk lain.',
+  BARCODE_DIPAKAI: 'Barcode sudah dipakai produk aktif lain.',
+  BUNDEL_TIDAK_VALID: 'Bundel harus punya minimal satu komponen yang valid.',
+  PROMO_TIDAK_VALID: 'Promo tidak ditemukan atau datanya tidak valid.',
+  PROMO_TIDAK_BERLAKU: 'Promo tidak berlaku untuk transaksi ini.',
   PRODUK_TIDAK_VALID: 'Produk tidak ditemukan atau sudah diarsipkan.',
   STOK_KURANG: 'Stok tidak cukup untuk sebagian barang.',
   DISKON_TERLALU_BESAR: 'Diskon melebihi subtotal.',
@@ -86,6 +94,10 @@ export class AppError extends Error {
 /** Constraint name → business code. Checked on 23505/23514 before the generic map. */
 const CONSTRAINT_CODES: Record<string, ErrorCode> = {
   products_sku_key: 'SKU_DUPLIKAT',
+  products_barcode_aktif_uniq: 'BARCODE_DIPAKAI',
+  bundle_items_qty_check: 'BUNDEL_TIDAK_VALID',
+  bundle_items_check: 'BUNDEL_TIDAK_VALID',
+  sales_promo_diskon_check: 'PROMO_TIDAK_BERLAKU',
   categories_nama_key: 'DUPLIKAT',
   sales_no_struk_key: 'DUPLIKAT',
   sales_idempotency_key_key: 'DUPLIKAT',

@@ -10,7 +10,7 @@ import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/components/ui/cn";
 import { formatTanggal, businessDate } from "@/lib/date";
-import { getProduct, listCategories } from "@/lib/products";
+import { getProduct, listCategories, listComponentOptions } from "@/lib/products";
 import { listMovements, type MovementRow } from "@/lib/stock";
 import { ArchiveProductButton } from "../_components/archive-product-button";
 import { ProductEditForm } from "../_components/product-edit-form";
@@ -40,8 +40,13 @@ async function ProdukDetail({ params, searchParams }: { params: Params; searchPa
   const { id } = await params;
   const all = (await searchParams).mv === "all";
 
-  const [product, categories] = await Promise.all([getProduct(id), listCategories()]);
+  const [product, categories, allComponents] = await Promise.all([
+    getProduct(id),
+    listCategories(),
+    listComponentOptions(),
+  ]);
   if (!product) notFound();
+  const components = allComponents.filter((c) => c.id !== product.id);
 
   const { rows: movements, total } = await listMovements({
     produkId: id,
@@ -71,6 +76,12 @@ async function ProdukDetail({ params, searchParams }: { params: Params; searchPa
 
       <p className="text-xs text-ink-muted">
         <span className="font-mono text-xs">{product.sku}</span>
+        {product.barcode ? (
+          <>
+            {" · "}
+            <span className="font-mono text-xs">{product.barcode}</span>
+          </>
+        ) : null}
         {product.kategoriNama ? ` · ${product.kategoriNama}` : ""} · {product.satuan} · stok{" "}
         <span
           aria-describedby="stok-note"
@@ -88,11 +99,32 @@ async function ProdukDetail({ params, searchParams }: { params: Params; searchPa
         · modal <Money value={product.hargaModal} size={13} />
       </p>
 
+      {product.isBundle ? (
+        <div className="mt-3 rounded-md border border-border bg-surface p-3">
+          <p className="text-xs font-medium text-ink">
+            Isi bundel{" "}
+            <span className="font-normal text-ink-muted">
+              · stok turunan min(floor(stok komponen / qty))
+            </span>
+          </p>
+          <ul className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-muted">
+            {product.komponen.map((k) => (
+              <li key={k.komponenId}>
+                <span className="text-ink">{k.qty}×</span> {k.nama}{" "}
+                <span className="font-mono text-2xs text-ink-subtle">{k.sku}</span>{" "}
+                <span className="text-2xs">(stok {k.stok})</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
       <div className="mt-3 grid gap-4 [@media(min-width:1100px)]:grid-cols-[440px_minmax(0,1fr)] [@media(min-width:1100px)]:items-start">
         <Card title="Detail" padded={0}>
           <ProductEditForm
             product={product}
             categories={categories.map((c) => ({ id: c.id, nama: c.nama }))}
+            components={components}
           />
         </Card>
 

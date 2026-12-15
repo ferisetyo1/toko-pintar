@@ -22,7 +22,7 @@ const tanpaPpn = { ppnAktif: false, ppnPersen: 0 } as const
 
 test('a rupiah discount is subtracted once from the subtotal', () => {
   const t = computeSaleTotals({ subtotal: 50_000, diskonTipe: 'nominal', diskonInput: 5_000, ...tanpaPpn })
-  assert.deepEqual(t, { subtotal: 50_000, diskon: 5_000, ppnNominal: 0, total: 45_000 })
+  assert.deepEqual(t, { subtotal: 50_000, diskon: 5_000, promoDiskon: 0, ppnNominal: 0, total: 45_000 })
 })
 
 test('a percent discount is converted to rupiah exactly once', () => {
@@ -162,8 +162,14 @@ test('businessDate rolls over at midnight Jakarta, not at UTC midnight', () => {
 type Receipt = typeof import('../src/lib/receipt.ts')
 type ReceiptSale = import('../src/lib/receipt.ts').ReceiptSale
 type ReceiptSettings = import('../src/lib/receipt.ts').ReceiptSettings
+type PromoMod = typeof import('../src/lib/promo.ts')
+type CartMod = typeof import('../src/app/(kasir)/kasir/_components/cart.ts')
 
-const { receiptText, waHref, normalizePhone } = await lib<Receipt>('receipt')
+const { receiptText, receiptLines, buildEscPos, waHref, normalizePhone } = await lib<Receipt>('receipt')
+const { hitungPromo } = await lib<PromoMod>('promo')
+const { hitungTotals, EMPTY_CART } = (await import(
+  '../src/app/(kasir)/kasir/_components/cart.ts'
+)) as CartMod
 
 const struk: ReceiptSale = {
   id: 'sale-1',
@@ -179,6 +185,8 @@ const struk: ReceiptSale = {
   total: 44_400,
   dibayar: 20_000,
   kembalian: 0,
+  promoNama: '',
+  promoDiskon: 0,
   member: { nama: 'Pak Budi', telepon: '0812-3456-7890' },
   lines: [
     { namaProduk: 'Beras 5kg', qty: 2, hargaJual: 20_000, subtotal: 40_000 },
@@ -256,6 +264,7 @@ const IZIN: Record<string, boolean[]> = {
   kas: [true, true, false],
   kasbon: [true, true, true],
   member: [true, true, true],
+  promo: [true, true, false],
   laporan: [true, true, false],
   pengaturan: [true, false, false],
   pengguna: [true, false, false],
@@ -270,5 +279,75 @@ test('the role matrix matches the spec, owner first', () => {
 })
 
 test('every area is in the matrix (no silent open hole)', () => {
-  assert.equal(Object.keys(IZIN).length, 14)
+  assert.equal(Object.keys(IZIN).length, 15)
+})
+
+// --- 0.5.0: promo arithmetic, register preview, receipt promo line + drawer kick.
+
+test('hitungPromo applies percent, nominal cap, member-only and minimum rules', () => {
+  assert.equal(hitungPromo(null, 50_000, true), 0)
+  assert.equal(hitungPromo({ tipe: 'persen', nilai: 10, minimalBelanja: 0, khususMember: false }, 50_000, false), 5_000)
+  assert.equal(hitungPromo({ tipe: 'persen', nilai: 10, minimalBelanja: 0, khususMember: false }, 1_005, false), 101)
+  assert.equal(hitungPromo({ tipe: 'nominal', nilai: 70_000, minimalBelanja: 0, khususMember: false }, 50_000, false), 50_000, 'nominal dibatasi dasar')
+  assert.equal(hitungPromo({ tipe: 'nominal', nilai: 5_000, minimalBelanja: 0, khususMember: true }, 50_000, false), 0, 'khusus member')
+  assert.equal(hitungPromo({ tipe: 'nominal', nilai: 5_000, minimalBelanja: 0, khususMember: true }, 50_000, true), 5_000)
+  assert.equal(hitungPromo({ tipe: 'nominal', nilai: 5_000, minimalBelanja: 60_000, khususMember: false }, 50_000, true), 0, 'di bawah minimal')
+  assert.equal(hitungPromo({ tipe: 'nominal', nilai: 5_000, minimalBelanja: 0, khususMember: false }, 0, true), 0)
+})
+
+test('computeSaleTotals subtracts promo before PPN and rejects oversize promo', () => {
+  const t = computeSaleTotals({
+    subtotal: 50_000,
+    diskonTipe: 'nominal',
+    diskonInput: 5_000,
+    promoDiskon: 10_000,
+    ppnAktif: true,
+    ppnPersen: 11,
+  })
+  assert.equal(t.diskon, 5_000)
+  assert.equal(t.promoDiskon, 10_000)
+  assert.equal(t.ppnNominal, 3_850, '11% dari 35.000')
+  assert.equal(t.total, 38_850)
+  assert.equal(t.total, t.subtotal - t.diskon - t.promoDiskon + t.ppnNominal)
+  assert.throws(
+    () => computeSaleTotals({ subtotal: 10_000, diskonTipe: 'nominal', diskonInput: 0, promoDiskon: -1, ...tanpaPpn }),
+    (e: { code?: string }) => e.code === 'PROMO_TIDAK_BERLAKU',
+  )
+  assert.throws(
+    () => computeSaleTotals({ subtotal: 10_000, diskonTipe: 'nominal', diskonInput: 6_000, promoDiskon: 5_000, ...tanpaPpn }),
+    (e: { code?: string }) => e.code === 'PROMO_TIDAK_BERLAKU',
+  )
+})
+
+test('register preview uses the same promo base as checkout', () => {
+  const state = { ...EMPTY_CART, lines: [{ produkId: 'p', nama: 'A', satuan: 'pcs', hargaJual: 20_000, stok: 5, qty: 2 }], diskonInput: 5_000 }
+  const promo = { tipe: 'persen' as const, nilai: 10, minimalBelanja: 0, khususMember: false }
+  const t = hitungTotals(state, { ppnAktif: true, ppnPersen: 11 }, promo, false)
+  assert.equal(t.subtotal, 40_000)
+  assert.equal(t.diskon, 5_000)
+  assert.equal(t.promoDiskon, 3_500, '10% dari 40.000 − 5.000')
+  assert.equal(t.ppnNominal, 3_465)
+  assert.equal(t.total, 34_965)
+})
+
+test('a receipt prints the promo line when a promo discount was applied', () => {
+  const teks = receiptText(
+    { ...struk, metode: 'tunai', dibayar: 50_000, kembalian: 5_600, promoNama: 'Promo Jumat', promoDiskon: 5_000 },
+    toko,
+  )
+  assert.ok(teks.split('\n').some((b) => /^Promo Promo Jumat\s+-5\.000$/.test(b)), teks)
+  const noPromo = receiptLines(struk, toko).map((b) => b.teks)
+  assert.ok(!noPromo.some((b) => b.startsWith('Promo')), 'tanpa promo tidak ada baris promo')
+})
+
+test('ESC/POS appends the drawer kick after the cut only for tunai', () => {
+  const tunai = buildEscPos({ ...struk, metode: 'tunai', dibayar: 50_000, kembalian: 5_600 }, toko)
+  const kick = [0x1b, 0x70, 0x00, 0x19, 0xfa]
+  assert.deepEqual([...tunai.slice(-5)], kick)
+  const before = [...tunai.slice(-9, -5)]
+  assert.deepEqual(before, [0x1d, 0x56, 0x42, 0x00], 'cut tepat sebelum kick')
+  for (const metode of ['qris', 'transfer', 'debit', 'kasbon'] as const) {
+    const bytes = [...buildEscPos({ ...struk, metode, dibayar: 0 }, toko)]
+    assert.ok(!bytes.some((_, i) => bytes.slice(i, i + 5).join(',') === kick.join(',')), `${metode} tanpa kick`)
+  }
 })

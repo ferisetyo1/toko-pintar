@@ -14,6 +14,8 @@ tests/
   db/kas-close.test.ts    manual cash entries and the daily close
   db/kasbon.test.ts       debt payments and write-off
   db/users.test.ts        email lookup, unique email/name, password hashing, last-owner invariants
+  db/catalog.test.ts      barcode uniqueness/search/trim, bundle stock, component ledger & void
+  db/promos.test.ts       promo CRUD, active window, member/minimum/cap rules, sale snapshot
   http/sale-flow.test.ts  one sale driven over HTTP against a running server
   helpers/ts.ts           lazy module loader (and the `.ts` resolve hook)
   helpers/resolve-ts.mjs  adds `.ts` when an extensionless `src/lib` import fails

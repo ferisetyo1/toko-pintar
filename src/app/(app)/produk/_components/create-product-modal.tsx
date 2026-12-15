@@ -10,6 +10,7 @@ import {
   blankProduct,
   toPayload,
   type CategoryOption,
+  type ComponentOption,
   type ProductFormValues,
 } from "./product-fields";
 
@@ -17,10 +18,12 @@ export function CreateProductModal({
   open,
   onClose,
   categories,
+  components,
 }: {
   open: boolean;
   onClose: () => void;
   categories: CategoryOption[];
+  components: ComponentOption[];
 }) {
   const router = useRouter();
   const [values, setValues] = useState<ProductFormValues>(blankProduct);
@@ -50,6 +53,8 @@ export function CreateProductModal({
       return;
     }
     if (res.code === "SKU_DUPLIKAT") setErrors({ sku: res.error });
+    else if (res.code === "BARCODE_DIPAKAI") setErrors({ barcode: res.error });
+    else if (res.code === "BUNDEL_TIDAK_VALID") setErrors({ komponen: res.error });
     else if (res.fieldErrors && Object.keys(res.fieldErrors).length > 0) setErrors(res.fieldErrors);
     else setMessage(res.error);
   }
@@ -85,6 +90,7 @@ export function CreateProductModal({
             onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
             errors={errors}
             categories={categories}
+            components={components}
             withStokAwal
           />
         </fieldset>

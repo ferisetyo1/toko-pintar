@@ -19,6 +19,7 @@ export type PickerProduct = {
   id: string;
   nama: string;
   sku: string;
+  barcode: string;
   satuan: string;
   stok: number;
   hargaModal: number;
@@ -50,7 +51,11 @@ function groupDigits(value: string): string {
 function matches(p: PickerProduct, term: string): boolean {
   const q = term.trim().toLowerCase();
   if (!q) return false;
-  return p.nama.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+  return (
+    p.nama.toLowerCase().includes(q) ||
+    p.sku.toLowerCase().includes(q) ||
+    p.barcode.toLowerCase().includes(q)
+  );
 }
 
 export function KulakanForm({
@@ -125,7 +130,12 @@ export function KulakanForm({
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      const picked = filtered[active] ?? filtered[0];
+      const term = search.trim().toLowerCase();
+      const exact = term
+        ? filtered.find((p) => p.barcode && p.barcode.toLowerCase() === term) ??
+          filtered.find((p) => p.sku.toLowerCase() === term)
+        : undefined;
+      const picked = exact ?? filtered[active] ?? filtered[0];
       if (picked) addProduct(picked);
     }
   }
@@ -240,7 +250,7 @@ export function KulakanForm({
               size={40}
               autoFocus
               className="pl-7"
-              placeholder="Tambah produk: cari nama atau SKU"
+              placeholder="Tambah produk: scan barcode atau cari nama/SKU"
               value={search}
               role="combobox"
               aria-expanded={open && filtered.length > 0}

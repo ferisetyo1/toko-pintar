@@ -60,8 +60,46 @@ create table if not exists products (
   updated_at   timestamptz not null default now(),
   constraint products_sku_key unique (sku)
 );
+-- 0.5.0: barcode (keyboard-wedge scanner) and bundle flag.
+alter table if exists products add column if not exists barcode text not null default '';
+alter table if exists products add column if not exists is_bundle boolean not null default false;
+do $$
+begin
+  alter table products add constraint products_barcode_check check (length(barcode) <= 40);
+exception
+  when duplicate_object then null;
+end $$;
+create unique index if not exists products_barcode_aktif_uniq
+  on products (lower(barcode)) where barcode <> '' and not arsip;
 create index if not exists products_arsip_kategori_idx on products (arsip, kategori_id);
 create index if not exists products_nama_idx on products (lower(nama));
+
+-- Bundle components: stock is derived from components, never stored on the bundle.
+create table if not exists bundle_items (
+  produk_id    text not null references products(id) on delete cascade,
+  komponen_id  text not null references products(id),
+  qty          integer not null check (qty between 1 and 1000),
+  primary key (produk_id, komponen_id),
+  check (produk_id <> komponen_id)
+);
+create index if not exists bundle_items_komponen_idx on bundle_items (komponen_id);
+
+-- Promos: one active promo may be applied per sale; server validates in SQL.
+create table if not exists promos (
+  id              text primary key,
+  nama            text not null check (length(trim(nama)) between 1 and 60),
+  tipe            text not null check (tipe in ('persen','nominal')),
+  nilai           integer not null check (nilai > 0),
+  minimal_belanja integer not null default 0 check (minimal_belanja >= 0),
+  khusus_member   boolean not null default false,
+  mulai           date not null,
+  selesai         date not null,
+  aktif           boolean not null default true,
+  created_at      timestamptz not null default now(),
+  updated_at      timestamptz not null default now(),
+  check (selesai >= mulai),
+  check (tipe <> 'persen' or nilai <= 100)
+);
 
 create table if not exists pelanggan (
   id         text primary key,
@@ -87,6 +125,9 @@ create table if not exists sales (
   diskon_input    integer not null default 0 check (diskon_input >= 0),   -- what the kasir typed (rupiah or %)
   diskon          integer not null default 0
                   constraint sales_diskon_nonneg check (diskon >= 0),     -- rupiah actually applied
+  promo_id        text references promos(id),
+  promo_nama      text not null default '',                              -- snapshot
+  promo_diskon    integer not null default 0 check (promo_diskon >= 0),
   ppn_persen      integer not null default 0 check (ppn_persen between 0 and 100),
   ppn_nominal     integer not null default 0 check (ppn_nominal >= 0),
   total           integer not null constraint sales_total_nonneg check (total >= 0),
@@ -101,8 +142,8 @@ create table if not exists sales (
   void_at         timestamptz,
   constraint sales_no_struk_key unique (no_struk),
   constraint sales_idempotency_key_key unique (idempotency_key),
-  constraint sales_total_check check (total = subtotal - diskon + ppn_nominal),
-  constraint sales_diskon_check check (diskon <= subtotal),
+  constraint sales_total_check check (total = subtotal - diskon - promo_diskon + ppn_nominal),
+  constraint sales_diskon_check check (diskon + promo_diskon <= subtotal),
   constraint sales_dibayar_check check (dibayar <= total or metode = 'tunai'),
   constraint sales_kembalian_check check (kembalian >= 0
     and kembalian = case when metode = 'tunai' then dibayar - total else 0 end),
@@ -114,6 +155,19 @@ create index if not exists sales_tanggal_status_idx on sales (tanggal, status);
 create index if not exists sales_created_idx on sales (created_at desc);
 create index if not exists sales_pelanggan_idx on sales (pelanggan_id) where pelanggan_id is not null;
 alter table if exists sales drop column if exists member_id;  -- upgrade path: a member is a pelanggan (architecture §9.4)
+-- 0.5.0 upgrade: promo columns + totals constraints for existing databases.
+alter table if exists sales add column if not exists promo_id text references promos(id);
+alter table if exists sales add column if not exists promo_nama text not null default '';
+alter table if exists sales add column if not exists promo_diskon integer not null default 0;
+do $$
+begin
+  alter table sales drop constraint if exists sales_total_check;
+  alter table sales drop constraint if exists sales_diskon_check;
+  alter table sales add constraint sales_total_check
+    check (total = subtotal - diskon - promo_diskon + ppn_nominal);
+  alter table sales add constraint sales_diskon_check
+    check (diskon + promo_diskon <= subtotal and promo_diskon >= 0);
+end $$;
 
 create table if not exists sale_lines (
   id          text primary key,

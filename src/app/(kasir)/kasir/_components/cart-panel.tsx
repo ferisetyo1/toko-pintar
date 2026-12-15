@@ -9,6 +9,7 @@ import { Modal } from '@/components/ui/modal'
 import { Money } from '@/components/ui/money'
 import { QtyStepper } from '@/components/ui/qty-stepper'
 import { cn } from '@/components/ui/cn'
+import type { PromoAktif } from '@/lib/promo'
 import type { CartState, CartTotals, KasirSettings, Pajak } from './cart'
 import { MemberPicker, type MemberLite } from './member-picker'
 
@@ -18,8 +19,11 @@ export type CartPanelProps = {
   pajak: Pajak
   settings: KasirSettings
   member: MemberLite | null
+  promos: PromoAktif[]
+  promoId: string | null
   pending: boolean
   onMember: (member: MemberLite | null) => void
+  onPromo: (promoId: string | null) => void
   onQty: (produkId: string, qty: number) => void
   onRemove: (produkId: string) => void
   onClear: () => void
@@ -33,8 +37,11 @@ export function CartPanel({
   pajak,
   settings,
   member,
+  promos,
+  promoId,
   pending,
   onMember,
+  onPromo,
   onQty,
   onRemove,
   onClear,
@@ -43,6 +50,10 @@ export function CartPanel({
 }: CartPanelProps) {
   const [confirmClear, setConfirmClear] = useState(false)
   const kosong = cart.lines.length === 0
+  const dasar = totals.subtotal - totals.diskon
+  const selectedPromo = promos.find((p) => p.id === promoId) ?? null
+  const promoBlocked = (p: PromoAktif) =>
+    (p.khususMember && !member) || dasar < p.minimalBelanja
 
   return (
     <section
@@ -62,7 +73,54 @@ export function CartPanel({
       </header>
 
       <div className="shrink-0 border-b border-border-subtle px-3 py-2">
-        <MemberPicker value={member} onChange={onMember} disabled={pending} />
+        <MemberPicker
+          value={member}
+          onChange={(m) => {
+            onMember(m)
+            if (!m && selectedPromo?.khususMember) onPromo(null)
+          }}
+          disabled={pending}
+        />
+      </div>
+
+      <div className="shrink-0 border-b border-border-subtle px-3 py-2">
+        <label htmlFor="kasir-promo" className="mb-1 block text-2xs tracking-[0.04em] text-ink-muted">
+          Promo
+        </label>
+        <div className="relative flex items-center">
+          <select
+            id="kasir-promo"
+            value={promoId ?? ''}
+            disabled={pending || kosong || promos.length === 0}
+            onChange={(e) => onPromo(e.target.value || null)}
+            className={cn(
+              'h-8 w-full appearance-none rounded-[10px] border border-border bg-surface pr-8 pl-3 text-sm text-ink transition-colors duration-[120ms] ease-out',
+              'hover:border-border-strong focus:border-primary disabled:cursor-not-allowed disabled:bg-surface-2 disabled:text-ink-subtle',
+              promoId === null && 'text-ink-subtle',
+            )}
+          >
+            <option value="" className="text-ink">
+              Tanpa promo
+            </option>
+            {promos.map((p) => (
+              <option key={p.id} value={p.id} disabled={promoBlocked(p)} className="text-ink">
+                {`${p.nama} (${p.tipe === 'persen' ? `${p.nilai}%` : `Rp ${p.nilai.toLocaleString('id-ID')}`})${p.khususMember ? ' · member' : ''}${p.minimalBelanja > 0 ? ` · min Rp ${p.minimalBelanja.toLocaleString('id-ID')}` : ''}`}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="chevron-down"
+            size={14}
+            className="pointer-events-none absolute right-2 text-ink-muted"
+          />
+        </div>
+        {selectedPromo && promoBlocked(selectedPromo) ? (
+          <p className="mt-1 text-2xs text-warning-ink">
+            {selectedPromo.khususMember && !member
+              ? 'Promo ini khusus member.'
+              : `Minimal belanja Rp ${selectedPromo.minimalBelanja.toLocaleString('id-ID')}.`}
+          </p>
+        ) : null}
       </div>
 
       <div className="min-h-0 flex-1 overflow-y-auto">
@@ -152,6 +210,16 @@ export function CartPanel({
               <kbd className="text-2xs text-ink-subtle">F4</kbd>
             </dd>
           </div>
+          {totals.promoDiskon > 0 ? (
+            <div className="flex items-center justify-between gap-2">
+              <dt className="truncate text-ink-muted">
+                {selectedPromo ? `Promo ${selectedPromo.nama}` : 'Promo'}
+              </dt>
+              <dd>
+                <Money value={-totals.promoDiskon} size={13} />
+              </dd>
+            </div>
+          ) : null}
           {pajak.ppnAktif && pajak.ppnPersen > 0 ? (
             <div className="flex items-center justify-between gap-2">
               <dt className="text-ink-muted">PPN {pajak.ppnPersen}%</dt>

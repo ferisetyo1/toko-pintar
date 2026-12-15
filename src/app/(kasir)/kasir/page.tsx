@@ -2,6 +2,8 @@ import { requireAccess } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import type { Metadata } from 'next'
 import { readBatch, sql } from '@/lib/db'
+import { businessDate } from '@/lib/date'
+import type { PromoAktif } from '@/lib/promo'
 import { Register } from './_components/register'
 import type { GridProduct, KasirSettings } from './_components/cart'
 
@@ -23,11 +25,22 @@ interface ProdukRow {
   id: string
   sku: string
   nama: string
+  barcode: string
   satuan: string
   harga_jual: number
   stok: number
   stok_minimum: number
   kategori_id: string | null
+  is_bundle: boolean
+}
+
+interface PromoRow {
+  id: string
+  nama: string
+  tipe: string
+  nilai: number
+  minimal_belanja: number
+  khusus_member: boolean
 }
 
 interface KategoriRow {
@@ -47,17 +60,28 @@ export default async function KasirPage({
 }) {
   const sp = await searchParams
   const user = await requireAccess('kasir')
-  const [settingsRows, produkRows, kategoriRows] = (await readBatch([
+  const tanggal = businessDate()
+  const [settingsRows, produkRows, kategoriRows, promoRows] = (await readBatch([
     sql`select nama_toko, alamat, telepon, kasir_nama, struk_footer, struk_lebar,
                ppn_aktif, ppn_persen, izinkan_stok_minus
           from app_settings where id = 'toko'`,
-    sql`select id, sku, nama, satuan, harga_jual, stok, stok_minimum, kategori_id
-          from products
-         where not arsip
-         order by nama, id
+    sql`select p.id, p.sku, p.nama, p.barcode, p.satuan, p.harga_jual,
+               case when p.is_bundle then
+                 coalesce((select min(floor(comp.stok::numeric / bi.qty))::int
+                             from bundle_items bi join products comp on comp.id = bi.komponen_id
+                            where bi.produk_id = p.id), 0)
+                 else p.stok end as stok,
+               p.stok_minimum, p.kategori_id, p.is_bundle
+          from products p
+         where not p.arsip
+         order by p.nama, p.id
          limit 800`,
     sql`select id, nama from categories order by urutan, nama`,
-  ])) as unknown as [SettingsRow[], ProdukRow[], KategoriRow[]]
+    sql`select id, nama, tipe, nilai, minimal_belanja, khusus_member
+          from promos
+         where aktif and ${tanggal}::date between mulai and selesai
+         order by nama, id`,
+  ])) as unknown as [SettingsRow[], ProdukRow[], KategoriRow[], PromoRow[]]
 
   const s = settingsRows[0]
   if (!s) redirect('/setup')
@@ -78,17 +102,29 @@ export default async function KasirPage({
     id: p.id,
     sku: p.sku,
     nama: p.nama,
+    barcode: p.barcode ?? '',
     satuan: p.satuan,
     hargaJual: p.harga_jual,
     stok: p.stok,
     stokMinimum: p.stok_minimum,
     kategoriId: p.kategori_id,
+    isBundle: Boolean(p.is_bundle),
+  }))
+
+  const promos: PromoAktif[] = promoRows.map((p) => ({
+    id: p.id,
+    nama: p.nama,
+    tipe: p.tipe === 'persen' ? 'persen' : 'nominal',
+    nilai: p.nilai,
+    minimalBelanja: p.minimal_belanja,
+    khususMember: p.khusus_member,
   }))
 
   return (
     <Register
       produk={produk}
       kategori={kategoriRows.map((k) => ({ id: k.id, nama: k.nama }))}
+      promos={promos}
       settings={settings}
       ditolak={sp.ditolak === '1'}
     />

@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/icon";
 import { Money } from "@/components/ui/money";
 import { PageHeader } from "@/components/ui/page-header";
 import { cn } from "@/components/ui/cn";
-import { listCategories, listProducts } from "@/lib/products";
+import { listCategories, listComponentOptions, listProducts } from "@/lib/products";
 import { PAGE_SIZE, readSearch } from "./_components/filters";
 import { ProdukPagination } from "./_components/produk-pagination";
 import { ProdukSkeleton } from "./_components/produk-skeleton";
@@ -30,7 +30,7 @@ export default async function ProdukPage({ searchParams }: { searchParams: Searc
 async function ProdukContent({ searchParams }: { searchParams: SearchParams }) {
   const raw = await searchParams;
   const filters = readSearch(raw);
-  const [{ rows, total }, categories] = await Promise.all([
+  const [{ rows, total }, categories, components] = await Promise.all([
     listProducts({
       q: filters.q || undefined,
       kategoriId: filters.kategori || undefined,
@@ -40,6 +40,7 @@ async function ProdukContent({ searchParams }: { searchParams: SearchParams }) {
       offset: (filters.page - 1) * PAGE_SIZE,
     }),
     listCategories(),
+    listComponentOptions(),
   ]);
 
   const filtered = Boolean(filters.q || filters.kategori || filters.lowStock || filters.page > 1);
@@ -54,6 +55,7 @@ async function ProdukContent({ searchParams }: { searchParams: SearchParams }) {
       <ProdukToolbar
         filters={filters}
         categories={categories}
+        components={components}
         openNew={raw.new === "1"}
       />
 

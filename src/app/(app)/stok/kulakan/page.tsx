@@ -10,14 +10,16 @@ export default async function KulakanPage() {
   await requireAccess('stok.tulis')
   // Warung-scale catalog: one read, the picker filters in the browser.
   const { rows } = await listProducts({ limit: 500, offset: 0 });
+  const purchasable = rows.filter((p) => !p.isBundle);
 
   return (
     <KulakanForm
       today={formatTanggal(businessDate())}
-      products={rows.map((p) => ({
+      products={purchasable.map((p) => ({
         id: p.id,
         nama: p.nama,
         sku: p.sku,
+        barcode: p.barcode,
         satuan: p.satuan,
         stok: p.stok,
         hargaModal: p.hargaModal,

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adjustStock } from "@/app/actions/stock";
@@ -18,6 +18,7 @@ export type OpnameProduct = {
   id: string;
   nama: string;
   sku: string;
+  barcode: string;
   satuan: string;
   stok: number;
   kategoriId: string | null;
@@ -56,6 +57,9 @@ export function OpnameForm({
   const [only, setOnly] = useState<string | null>(preselected ? preselected.id : null);
   const [kategori, setKategori] = useState(SEMUA);
   const [search, setSearch] = useState("");
+  const [scan, setScan] = useState("");
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [focusId, setFocusId] = useState<string | null>(null);
   // Counted values start at the system stock; empty means unmeasured.
   const [counts, setCounts] = useState<Record<string, string>>(() =>
     Object.fromEntries(products.map((p) => [p.id, String(p.stok)])),
@@ -64,6 +68,13 @@ export function OpnameForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const savedRef = useRef<string[]>([]);
+
+  useEffect(() => {
+    if (!focusId) return;
+    const el = document.getElementById(`opname-count-${focusId}`) as HTMLInputElement | null;
+    el?.focus();
+    el?.select();
+  }, [focusId]);
 
   const chips = useMemo(
     () => [
@@ -83,9 +94,32 @@ export function OpnameForm({
       if (only && p.id !== only) return false;
       if (kategori !== SEMUA && p.kategoriId !== kategori) return false;
       if (!q) return true;
-      return p.nama.toLowerCase().includes(q) || p.sku.toLowerCase().includes(q);
+      return (
+        p.nama.toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        p.barcode.toLowerCase().includes(q)
+      );
     });
   }, [products, only, kategori, search]);
+
+  function pickScan() {
+    const term = scan.trim();
+    if (!term) return;
+    const lower = term.toLowerCase();
+    const picked =
+      products.find((p) => p.barcode && p.barcode.toLowerCase() === lower) ??
+      products.find((p) => p.sku.toLowerCase() === lower);
+    if (!picked) {
+      setScanError(`Barcode "${term}" tidak ditemukan.`);
+      return;
+    }
+    setScanError(null);
+    setScan("");
+    setSearch("");
+    setKategori(SEMUA);
+    setOnly(picked.id);
+    setFocusId(picked.id);
+  }
 
   const changed = products.filter((p) => {
     const diff = diffOf(counts[p.id] ?? "", p.stok);
@@ -177,9 +211,38 @@ export function OpnameForm({
             </div>
           </div>
 
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              size={40}
+              className="w-64 max-w-full"
+              autoComplete="off"
+              aria-label="Scan barcode"
+              placeholder="Scan barcode"
+              value={scan}
+              onChange={(e) => {
+                setScan(e.target.value);
+                setScanError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  pickScan();
+                }
+              }}
+            />
+            <Button type="button" size="md" onClick={pickScan}>
+              Pilih
+            </Button>
+            {scanError ? (
+              <span role="alert" className="text-xs text-danger-ink">
+                {scanError}
+              </span>
+            ) : null}
+          </div>
+
           {only ? (
             <p className="flex items-center gap-2 rounded-sm bg-primary-soft px-2 py-1 text-xs text-primary-ink">
-              Hanya menampilkan {preselected?.nama ?? "1 produk"}.
+              Hanya menampilkan {products.find((p) => p.id === only)?.nama ?? preselected?.nama ?? "1 produk"}.
               <button
                 type="button"
                 onClick={() => setOnly(null)}
@@ -258,6 +321,7 @@ export function OpnameForm({
                         <td className="px-2 text-right text-ink-muted tabular-nums">{p.stok}</td>
                         <td className="px-2 align-middle">
                           <Input
+                            id={`opname-count-${p.id}`}
                             size={44}
                             numeric
                             inputMode="numeric"

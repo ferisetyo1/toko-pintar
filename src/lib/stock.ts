@@ -91,11 +91,13 @@ export async function adjustStock(i: {
   keterangan: string
 }): Promise<{ delta: number }> {
   try {
-    const [, rows] = await runBatch(
+    const [, , rows] = await runBatch(
       [
         sql`select tp_assert(exists(select 1 from products where id = ${i.produkId} and not arsip),
                              'PRODUK_TIDAK_VALID')`,
-        sql`with cur as (select stok as lama from products where id = ${i.produkId} and not arsip),
+        sql`select tp_assert(not exists(select 1 from products where id = ${i.produkId} and is_bundle),
+                             'BUNDEL_TIDAK_VALID')`,
+        sql`with cur as (select stok as lama from products where id = ${i.produkId} and not arsip and not is_bundle),
                  upd as (update products p set stok = ${i.counted}, updated_at = now()
                            from cur where p.id = ${i.produkId}
                          returning p.stok as baru),
@@ -137,7 +139,10 @@ export async function createKulakan(
   const n = i.lines.length
 
   try {
-    const [, , kas] = await runBatch([
+    const [, , , kas] = await runBatch([
+      sql`select tp_assert(
+            not exists(select 1 from products where id = any(${produkIds}::text[]) and is_bundle),
+            'BUNDEL_TIDAK_VALID')`,
       sql`with v as (
             select * from unnest(${produkIds}::text[], ${qtys}::int[], ${hargas}::int[])
               as t(produk_id, qty, harga)
@@ -145,7 +150,7 @@ export async function createKulakan(
             update products p
                set stok = p.stok + v.qty, harga_modal = v.harga, updated_at = now()
               from v
-             where p.id = v.produk_id and not p.arsip
+             where p.id = v.produk_id and not p.arsip and not p.is_bundle
              returning p.id, p.stok, v.qty, v.harga
           ), mov as (
             insert into stock_movements
@@ -224,11 +229,11 @@ export async function listMovements(
 
 export async function listLowStock(limit = 5): Promise<ProductRow[]> {
   const rows = (await sql.query(
-    `select p.id, p.sku, p.nama, p.kategori_id, c.nama as kategori_nama, p.satuan,
-            p.harga_jual, p.harga_modal, p.stok, p.stok_minimum, p.arsip,
+    `select p.id, p.sku, p.nama, p.barcode, p.kategori_id, c.nama as kategori_nama, p.satuan,
+            p.harga_jual, p.harga_modal, p.stok, p.stok_minimum, p.is_bundle, p.arsip,
             p.created_at, p.updated_at
        from products p left join categories c on c.id = p.kategori_id
-      where not p.arsip and p.stok <= p.stok_minimum
+      where not p.arsip and not p.is_bundle and p.stok <= p.stok_minimum
       order by (p.stok - p.stok_minimum), p.nama, p.id
       limit $1`,
     [limit],
@@ -236,6 +241,7 @@ export async function listLowStock(limit = 5): Promise<ProductRow[]> {
     id: string
     sku: string
     nama: string
+    barcode: string
     kategori_id: string | null
     kategori_nama: string | null
     satuan: string
@@ -243,6 +249,7 @@ export async function listLowStock(limit = 5): Promise<ProductRow[]> {
     harga_modal: number
     stok: number
     stok_minimum: number
+    is_bundle: boolean
     arsip: boolean
     created_at: string | Date
     updated_at: string | Date
@@ -251,6 +258,7 @@ export async function listLowStock(limit = 5): Promise<ProductRow[]> {
     id: r.id,
     sku: r.sku,
     nama: r.nama,
+    barcode: r.barcode ?? '',
     kategoriId: r.kategori_id,
     kategoriNama: r.kategori_nama,
     satuan: r.satuan,
@@ -258,6 +266,8 @@ export async function listLowStock(limit = 5): Promise<ProductRow[]> {
     hargaModal: r.harga_modal,
     stok: r.stok,
     stokMinimum: r.stok_minimum,
+    isBundle: false,
+    komponen: [],
     arsip: r.arsip,
     createdAt: iso(r.created_at),
     updatedAt: iso(r.updated_at),

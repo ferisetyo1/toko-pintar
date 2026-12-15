@@ -205,6 +205,11 @@ export default async function TransaksiDetailPage({
               <Baris label="Diskon">
                 <Money value={-sale.diskon} />
               </Baris>
+              {sale.promoDiskon > 0 || sale.promoId ? (
+                <Baris label={sale.promoNama ? `Promo · ${sale.promoNama}` : 'Promo'}>
+                  <Money value={-sale.promoDiskon} />
+                </Baris>
+              ) : null}
               {sale.ppnPersen > 0 ? (
                 <Baris label={`PPN ${sale.ppnPersen}%`}>
                   <Money value={sale.ppnNominal} />

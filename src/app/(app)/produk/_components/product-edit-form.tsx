@@ -10,15 +10,18 @@ import {
   toPayload,
   valuesOf,
   type CategoryOption,
+  type ComponentOption,
   type ProductFormValues,
 } from "./product-fields";
 
 export function ProductEditForm({
   product,
   categories,
+  components,
 }: {
   product: ProductRow;
   categories: CategoryOption[];
+  components: ComponentOption[];
 }) {
   const router = useRouter();
   const initial = valuesOf(product);
@@ -46,6 +49,8 @@ export function ProductEditForm({
       return;
     }
     if (res.code === "SKU_DUPLIKAT") setErrors({ sku: res.error });
+    else if (res.code === "BARCODE_DIPAKAI") setErrors({ barcode: res.error });
+    else if (res.code === "BUNDEL_TIDAK_VALID") setErrors({ komponen: res.error });
     else if (res.fieldErrors && Object.keys(res.fieldErrors).length > 0) setErrors(res.fieldErrors);
     else setStatus(res.error);
   }
@@ -64,6 +69,7 @@ export function ProductEditForm({
           onChange={(patch) => setValues((v) => ({ ...v, ...patch }))}
           errors={errors}
           categories={categories}
+          components={components}
         />
         <p id="stok-note" className="text-2xs text-ink-muted">
           Stok tidak bisa diubah di sini — pakai Opname.

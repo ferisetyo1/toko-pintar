@@ -22,7 +22,7 @@ export type MemberTableItem = {
   arsip: boolean;
 };
 
-const trHref = (id: string) => `/transaksi?member=${id}`;
+const trHref = (id: string) => `/member/${id}`;
 
 /** Dense 34px directory; the whole row is the link to that member's sales. */
 export function MemberTable({ rows, filtered }: { rows: MemberTableItem[]; filtered: boolean }) {

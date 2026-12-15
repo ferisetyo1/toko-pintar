@@ -12,6 +12,7 @@ import { SearchInput } from '@/components/ui/search-input'
 import { useToast } from '@/components/ui/toast'
 import { cn } from '@/components/ui/cn'
 import { createSale } from '@/app/actions/sales-checkout'
+import type { PromoAktif } from '@/lib/promo'
 import type { Metode } from '@/lib/receipt'
 import type { SaleResult } from '@/lib/sales-checkout'
 import {
@@ -30,6 +31,7 @@ import type { MemberLite } from './member-picker'
 export type RegisterProps = {
   produk: GridProduct[]
   kategori: { id: string; nama: string }[]
+  promos: PromoAktif[]
   settings: KasirSettings
   /** Set when a role guard bounced the user here (/kasir?ditolak=1). */
   ditolak?: boolean
@@ -50,7 +52,7 @@ function kunciBaru(): string {
   })
 }
 
-export function Register({ produk, kategori, settings, ditolak = false }: RegisterProps) {
+export function Register({ produk, kategori, promos, settings, ditolak = false }: RegisterProps) {
   const router = useRouter()
   const toast = useToast()
   const [cart, dispatch] = useReducer(cartReducer, EMPTY_CART)
@@ -58,6 +60,7 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
   const [kategoriId, setKategoriId] = useState('semua')
   const [sheet, setSheet] = useState<Sheet>(null)
   const [member, setMember] = useState<MemberLite | null>(null)
+  const [promoId, setPromoId] = useState<string | null>(null)
   const [kunci, setKunci] = useState<string | null>(null)
   const [sale, setSale] = useState<SaleResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -66,9 +69,19 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
   const tileRefs = useRef<(HTMLButtonElement | null)[]>([])
 
   const pajak = { ppnAktif: settings.ppnAktif, ppnPersen: settings.ppnPersen }
+  const selectedPromo = useMemo(
+    () => promos.find((p) => p.id === promoId) ?? null,
+    [promos, promoId],
+  )
   const totals = useMemo(
-    () => hitungTotals(cart, { ppnAktif: settings.ppnAktif, ppnPersen: settings.ppnPersen }),
-    [cart, settings.ppnAktif, settings.ppnPersen],
+    () =>
+      hitungTotals(
+        cart,
+        { ppnAktif: settings.ppnAktif, ppnPersen: settings.ppnPersen },
+        selectedPromo,
+        Boolean(member),
+      ),
+    [cart, settings.ppnAktif, settings.ppnPersen, selectedPromo, member],
   )
   const kosong = cart.lines.length === 0
 
@@ -77,7 +90,11 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
     return produk.filter((p) => {
       if (kategoriId !== 'semua' && p.kategoriId !== kategoriId) return false
       if (!filter) return true
-      return p.nama.toLowerCase().includes(filter) || p.sku.toLowerCase().includes(filter)
+      return (
+        p.nama.toLowerCase().includes(filter) ||
+        p.sku.toLowerCase().includes(filter) ||
+        p.barcode.toLowerCase().includes(filter)
+      )
     })
   }, [produk, kategoriId, filter])
 
@@ -93,8 +110,10 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
   function cariDanTambah() {
     const q = query.trim().toLowerCase()
     if (!q) return
-    const exact = produk.find((p) => p.sku.toLowerCase() === q)
-    const match = exact ?? filtered[0]
+    // Exact barcode match wins over SKU/nama (keyboard-wedge scanners).
+    const exactBarcode = produk.find((p) => p.barcode && p.barcode.toLowerCase() === q)
+    const exactSku = produk.find((p) => p.sku.toLowerCase() === q)
+    const match = exactBarcode ?? exactSku ?? filtered[0]
     if (!match) return
     tambah(match)
     setQuery('')
@@ -112,6 +131,7 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
     setError(null)
     setKunci(null)
     setMember(null)
+    setPromoId(null)
     setQuery('')
     dispatch({ type: 'clear' })
     searchRef.current?.focus()
@@ -121,6 +141,12 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
     if (!kunci || pending) return
     setPending(true)
     setError(null)
+    const dasar = totals.subtotal - totals.diskon
+    const promoBerlaku =
+      selectedPromo !== null &&
+      dasar > 0 &&
+      (!selectedPromo.khususMember || Boolean(i.pelangganId)) &&
+      dasar >= selectedPromo.minimalBelanja
     try {
       const res = await createSale({
         lines: cart.lines.map((l) => ({ produkId: l.produkId, qty: l.qty })),
@@ -129,6 +155,7 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
         metode: i.metode,
         dibayar: i.dibayar,
         pelangganId: i.pelangganId,
+        promoId: promoBerlaku ? selectedPromo.id : null,
         catatan: '',
         idempotencyKey: kunci,
       })
@@ -142,6 +169,7 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
       setSheet(null)
       setKunci(null)
       setQuery('')
+      setPromoId(null)
       dispatch({ type: 'clear' })
       // AC 11: the next scan can start immediately; F8 starts the new sale.
       searchRef.current?.focus()
@@ -294,9 +322,12 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
                     <span className="line-clamp-2 text-xs leading-3.5 text-ink">{p.nama}</span>
                     <span className="flex items-center justify-between gap-2">
                       <Money value={p.hargaJual} size={13} />
-                      <Badge tone={habis ? 'danger' : menipis ? 'warning' : 'neutral'}>
-                        {habis ? '0' : `stok ${p.stok}`}
-                      </Badge>
+                      <span className="flex items-center gap-1">
+                        {p.isBundle ? <Badge tone="primary">Bundel</Badge> : null}
+                        <Badge tone={habis ? 'danger' : menipis ? 'warning' : 'neutral'}>
+                          {habis ? '0' : `stok ${p.stok}`}
+                        </Badge>
+                      </span>
                     </span>
                   </button>
                 )
@@ -315,8 +346,11 @@ export function Register({ produk, kategori, settings, ditolak = false }: Regist
           pajak={pajak}
           settings={settings}
           member={member}
+          promos={promos}
+          promoId={promoId}
           pending={pending}
           onMember={setMember}
+          onPromo={setPromoId}
           onQty={(produkId, qty) => dispatch({ type: 'qty', produkId, qty })}
           onRemove={(produkId) => dispatch({ type: 'remove', produkId })}
           onClear={() => dispatch({ type: 'clear' })}

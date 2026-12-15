@@ -3,6 +3,44 @@
 Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Versi mengikuti
 `package.json`; tanggal memakai zona bisnis Asia/Jakarta.
 
+## [0.5.0] — 2026-12-15
+
+Bundel produk, promo, scan barcode, kick laci tunai, dan riwayat member.
+
+### Ditambahkan
+
+- **Bundel produk** — produk bundel dengan komponen dan qty; stok bundel
+  dihitung `min(floor(stok komponen / qty))`, bukan ledger sendiri. Penjualan
+  mengurangi stok komponen, void memulihkannya dari pergerakan penjualan asal.
+  Bundel dikecualikan dari opname, kulakan, dan daftar stok minimum.
+- **Promo** — halaman `/promo` (pemilik/admin): promo persen atau nominal,
+  minimal belanja setelah diskon manual, khusus member, periode tanggal, dan
+  aktif/nonaktif. Satu promo per transaksi; server memvalidasi ulang dan
+  menyimpan snapshot nama/diskon di struk dan transaksi. Area peran `promo`.
+- **Barcode** — barcode opsional per produk (maks. 40 karakter, unik di antara
+  produk aktif). Scan keyboard-wedge di kasir (Enter memprioritaskan kecocokan
+  persis), opname (fokus ke input hitung), kulakan, dan form produk.
+- **Kick laci tunai** — perintah ESC/POS `ESC p 0 0x19 0xFA` ditambahkan
+  setelah potong kertas khusus pembayaran tunai.
+- **Riwayat member** — `/member/[id]` menampilkan profil, ringkasan, dan
+  riwayat transaksi termasuk void; baris tabel member menaut ke halaman ini.
+- **Test & migrasi** — `tests/db/catalog.test.ts` dan `tests/db/promos.test.ts`;
+  skema idempoten menambah tabel `promos`, `bundle_items`, kolom barcode/bundel
+  dan promo di `sales`; `db:setup`/`db:verify` diperbarui.
+
+### Diubah
+
+- Total penjualan: `subtotal − diskon − promo_diskon + ppn_nominal`;
+  `sales_total_check` dan `sales_diskon_check` menjaga konsistensi.
+- Struk menampilkan baris promo; detail transaksi menampilkan info promo.
+- Tabel produk menampilkan kolom/penanda barcode dan bundel; menyaring produk
+  aktif berdasarkan barcode.
+
+### Diperbaiki
+
+- Konversi tanggal promo dari Neon memakai `businessDate()` agar periode tidak
+  bergeser satu hari.
+
 ## [0.4.0] — 2026-12-15
 
 Halaman masuk dua panel dan flyer pemasaran.

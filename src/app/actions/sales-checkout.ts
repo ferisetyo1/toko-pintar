@@ -31,6 +31,7 @@ export interface CreateSaleActionInput {
   metode: Metode
   dibayar: number | string
   pelangganId?: string | null
+  promoId?: string | null
   catatan?: string
   idempotencyKey: string
 }
@@ -45,6 +46,7 @@ export async function createSale(input: CreateSaleActionInput): Promise<ActionRe
   const key = uuid(input?.idempotencyKey, 'idempotencyKey')
   const catatan = text(input?.catatan ?? '', { field: 'catatan', max: 200, min: 0 })
   const pelangganId = input?.pelangganId ? uuid(input.pelangganId, 'pelangganId') : null
+  const promoId = input?.promoId ? uuid(input.promoId, 'promoId') : null
 
   const raw = Array.isArray(input?.lines) ? input.lines : []
   const lines: { produkId: string; qty: number }[] = []
@@ -64,6 +66,7 @@ export async function createSale(input: CreateSaleActionInput): Promise<ActionRe
   }
   Object.assign(fields, fieldsOf(metode, diskonTipe, diskonInput, dibayar, key, catatan))
   if (pelangganId && !pelangganId.ok) Object.assign(fields, pelangganId.fields)
+  if (promoId && !promoId.ok) Object.assign(fields, promoId.fields)
   if (diskonTipe.ok && diskonTipe.value === 'persen' && diskonInput.ok && diskonInput.value > 100) {
     fields.diskonInput = 'Diskon persen maksimal 100.'
   }
@@ -89,6 +92,7 @@ export async function createSale(input: CreateSaleActionInput): Promise<ActionRe
       metode: metode.value,
       dibayar: dibayar.value,
       pelangganId: pelangganId?.ok ? pelangganId.value : null,
+      promoId: promoId?.ok ? promoId.value : null,
       catatan: catatan.value,
       idempotencyKey: key.value,
     })

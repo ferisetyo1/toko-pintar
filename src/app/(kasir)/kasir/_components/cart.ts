@@ -1,16 +1,20 @@
 // Cart is client state only (design §8.4): nothing reaches the server until
 // checkout, and the server recomputes every number. Pure module — no JSX.
+import { hitungPromo, type PromoRule } from '@/lib/promo'
+
 export type DiskonTipe = 'nominal' | 'persen'
 
 export interface GridProduct {
   id: string
   sku: string
   nama: string
+  barcode: string
   satuan: string
   hargaJual: number
   stok: number
   stokMinimum: number
   kategoriId: string | null
+  isBundle: boolean
 }
 
 /** The serializable settings slice the register needs (never credentials). */
@@ -106,6 +110,7 @@ export interface Pajak {
 export interface CartTotals {
   subtotal: number
   diskon: number
+  promoDiskon: number
   ppnNominal: number
   total: number
   /** Number of distinct lines (the `N item` in the cart header). */
@@ -116,19 +121,27 @@ export interface CartTotals {
 }
 
 /** Client preview only; `lib/sales-checkout.computeSaleTotals` and SQL are the authority. */
-export function hitungTotals(state: CartState, pajak: Pajak): CartTotals {
+export function hitungTotals(
+  state: CartState,
+  pajak: Pajak,
+  promo?: PromoRule | null,
+  isMember = false,
+): CartTotals {
   const subtotal = state.lines.reduce((n, l) => n + l.hargaJual * l.qty, 0)
   const input = Math.max(0, Math.trunc(state.diskonInput || 0))
   const diskon = state.diskonTipe === 'persen' ? Math.round((subtotal * input) / 100) : input
+  const promoDiskon = diskon <= subtotal ? hitungPromo(promo, subtotal - diskon, isMember) : 0
+  const dasar = subtotal - diskon - promoDiskon
   const ppnNominal =
     pajak.ppnAktif && pajak.ppnPersen > 0
-      ? Math.round(((subtotal - diskon) * pajak.ppnPersen) / 100)
+      ? Math.round((dasar * pajak.ppnPersen) / 100)
       : 0
   return {
     subtotal,
     diskon,
+    promoDiskon,
     ppnNominal,
-    total: subtotal - diskon + ppnNominal,
+    total: dasar + ppnNominal,
     itemCount: state.lines.length,
     qty: state.lines.reduce((n, l) => n + l.qty, 0),
     diskonValid: diskon <= subtotal,

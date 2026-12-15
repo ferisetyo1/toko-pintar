@@ -38,11 +38,14 @@ export async function saveProduct(input: {
   id?: string
   sku: string
   nama: string
+  barcode?: string
   kategoriId: string | null
   satuan: string
   hargaJual: number | string
   hargaModal: number | string
   stokMinimum: number | string
+  isBundle?: boolean
+  komponen?: { komponenId: string; qty: number | string }[]
   stokAwal?: number | string
 }): Promise<ActionResult<ProductRow>> {
   const guard = await requireRole('pemilik', 'admin')
@@ -51,17 +54,31 @@ export async function saveProduct(input: {
   const id = input?.id ? uuid(input.id, 'id') : null
   const sku = text(input?.sku, { field: 'sku', max: 20 })
   const nama = text(input?.nama, { field: 'nama', max: 120 })
+  const barcode = text(input?.barcode ?? '', { field: 'barcode', max: 40, min: 0 })
   const satuan = text(input?.satuan, { field: 'satuan', max: 20 })
   const kategoriId = input?.kategoriId ? uuid(input.kategoriId, 'kategoriId') : null
   const hargaJual = rupiah(input?.hargaJual, 'hargaJual')
   const hargaModal = rupiah(input?.hargaModal, 'hargaModal')
   const stokMinimum = int(input?.stokMinimum, { field: 'stokMinimum', min: 0, max: 1_000_000 })
+  const isBundle = Boolean(input?.isBundle)
+  const rawKomponen = Array.isArray(input?.komponen) ? input.komponen : []
+  const komponen: { komponenId: string; qty: number }[] = []
+  let komponenError: string | null = null
+  for (const [i, raw] of rawKomponen.slice(0, 100).entries()) {
+    const kid = uuid(raw?.komponenId, `komponen.${i}.komponenId`)
+    const qty = int(raw?.qty, { field: `komponen.${i}.qty`, min: 1, max: 1000 })
+    if (!kid.ok || !qty.ok) {
+      komponenError = 'Pilih komponen dan qty 1–1000.'
+      continue
+    }
+    komponen.push({ komponenId: kid.value, qty: qty.value })
+  }
   const stokAwal =
     input?.stokAwal === undefined || input.stokAwal === '' || input.stokAwal === null
       ? null
       : int(input.stokAwal, { field: 'stokAwal', min: 0, max: 1_000_000 })
 
-  const checked = [sku, nama, satuan, hargaJual, hargaModal, stokMinimum, ...(id ? [id] : []), ...(kategoriId ? [kategoriId] : []), ...(stokAwal ? [stokAwal] : [])]
+  const checked = [sku, nama, barcode, satuan, hargaJual, hargaModal, stokMinimum, ...(id ? [id] : []), ...(kategoriId ? [kategoriId] : []), ...(stokAwal ? [stokAwal] : [])]
   if (checked.some((r) => !r.ok) || (hargaModal.ok && hargaJual.ok && hargaModal.value > hargaJual.value)) {
     const fields = fieldsOf(...checked)
     if (hargaModal.ok && hargaJual.ok && hargaModal.value > hargaJual.value) {
@@ -69,8 +86,17 @@ export async function saveProduct(input: {
     }
     return { ok: false, error: 'Periksa isian produk.', code: 'VALIDASI', fieldErrors: fields }
   }
-  if (!sku.ok || !nama.ok || !satuan.ok || !hargaJual.ok || !hargaModal.ok || !stokMinimum.ok) {
+  if (!sku.ok || !nama.ok || !barcode.ok || !satuan.ok || !hargaJual.ok || !hargaModal.ok || !stokMinimum.ok) {
     return { ok: false, error: 'Periksa isian produk.', code: 'VALIDASI' }
+  }
+  if (komponenError) {
+    return { ok: false, error: 'Periksa komponen bundel.', code: 'VALIDASI', fieldErrors: { komponen: komponenError } }
+  }
+  if (isBundle && komponen.length === 0) {
+    return { ok: false, error: 'Bundel butuh minimal satu komponen.', code: 'BUNDEL_TIDAK_VALID', fieldErrors: { komponen: 'Tambah minimal satu komponen.' } }
+  }
+  if (isBundle && new Set(komponen.map((k) => k.komponenId)).size !== komponen.length) {
+    return { ok: false, error: 'Komponen bundel tidak boleh duplikat.', code: 'BUNDEL_TIDAK_VALID', fieldErrors: { komponen: 'Komponen duplikat.' } }
   }
 
   try {
@@ -78,11 +104,14 @@ export async function saveProduct(input: {
       id: id?.ok ? id.value : undefined,
       sku: sku.value,
       nama: nama.value,
+      barcode: barcode.value,
       kategoriId: kategoriId?.ok ? kategoriId.value : null,
       satuan: satuan.value,
       hargaJual: hargaJual.value,
       hargaModal: hargaModal.value,
       stokMinimum: stokMinimum.value,
+      isBundle,
+      komponen,
       stokAwal: stokAwal?.ok ? stokAwal.value : undefined,
     })
     revalidatePath('/produk')

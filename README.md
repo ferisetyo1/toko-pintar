@@ -4,13 +4,15 @@ POS + pembukuan untuk warung: kasir cepat, stok yang bisa diaudit, kas laci yang
 
 ## Fitur
 
-- **Kasir** — grid produk, keranjang, diskon, PPN opsional, tunai/QRIS/transfer/debit/kasbon, kembalian otomatis, member opsional.
-- **Struk** — cetak browser 58/80mm, printer thermal Bluetooth (ESC/POS via Web Bluetooth), atau kirim teks struk ke WhatsApp lewat `wa.me`.
-- **Stok** — ledger pergerakan append-only, stok opname, kulakan, peringatan stok minimum, nilai stok (modal & jual).
-- **Transaksi** — cari/filter, detail dengan HPP beku saat transaksi, void yang mengembalikan stok dan kas.
+- **Kasir** — grid produk, keranjang, scan barcode keyboard-wedge, produk bundel, diskon, promo, PPN opsional, tunai/QRIS/transfer/debit/kasbon, kembalian otomatis, member opsional.
+- **Struk** — cetak browser 58/80mm, printer thermal Bluetooth (ESC/POS via Web Bluetooth, kick laci saat tunai), atau kirim teks struk ke WhatsApp lewat `wa.me`.
+- **Produk & bundel** — produk dengan SKU/barcode unik, atau bundel yang stoknya dihitung dari stok komponen (`min(floor(stok/qty))`); penjualan/void bundel mengurangi/memulihkan stok komponen.
+- **Promo** — kelola promo persen/nominal, minimal belanja, khusus member, dan periode tanggal; satu promo per transaksi dengan validasi server.
+- **Stok** — ledger pergerakan append-only, stok opname, kulakan (keduanya bisa scan barcode), peringatan stok minimum, nilai stok (modal & jual).
+- **Transaksi** — cari/filter, detail dengan HPP beku saat transaksi dan info promo, void yang mengembalikan stok dan kas.
 - **Kas** — buku kas = isi laci (bukan omzet). Catat masuk/keluar, tutup buku harian dengan selisih.
 - **Kasbon** — piutang pelanggan, cicilan, jatuh tempo, hapus tagih.
-- **Member** — direktori pelanggan dengan kunjungan, total belanja, dan transaksi terakhir.
+- **Member** — direktori pelanggan dengan kunjungan, total belanja, dan transaksi terakhir; klik baris untuk riwayat transaksi member.
 - **Laporan** — omzet, HPP, laba, top produk, split metode bayar, piutang dihapuskan, saldo kas.
 - **Pengaturan** — identitas toko, akun (email & kata sandi), lebar struk, footer struk, PPN, izin stok minus.
 - **Masuk** — halaman login dua panel (merek + formulir) yang responsif; flyer pemasaran di `marketing/flyer.html`.
@@ -41,6 +43,7 @@ ada PIN bersama; staf masuk dengan akunnya masing-masing.
 | Kasir, transaksi (lihat), produk (lihat), stok (lihat) | ✓ | ✓ | ✓ |
 | Kasbon, member | ✓ | ✓ | ✓ |
 | Dashboard, void, tulis produk, kulakan/opname, kas, laporan | ✓ | ✓ | — |
+| Promo (lihat & kelola) | ✓ | ✓ | — |
 | Pengaturan toko/struk, kelola pengguna | ✓ | — | — |
 | Ganti kata sandi sendiri (`/pengaturan?tab=akun`) | ✓ | ✓ | ✓ |
 
@@ -79,12 +82,12 @@ kata sandi = PIN lamanya; ubah di Pengaturan → Akun.
 
 ```
 db/                 schema.sql, seed.sql, setup.mjs
-src/app/(app)/      dashboard, produk, stok, kas, kasbon, member, laporan, pengaturan
+src/app/(app)/      dashboard, produk, stok, kas, kasbon, member, promo, laporan, pengaturan
 src/app/(kasir)/    layar kasir layar penuh
 src/app/(print)/    struk 58/80mm
 src/app/(auth)/     masuk · src/app/setup/ inisialisasi toko
 src/app/actions/    server action (satu-satunya jalur mutasi)
-src/lib/            db, auth, uang, tanggal, produk, stok, kas, kasbon, pelanggan, struk, laporan
+src/lib/            db, auth, uang, tanggal, produk, stok, promo, kas, kasbon, pelanggan, struk, laporan
 src/components/ui/  kit UI buatan sendiri (tanpa dependency)
 ```
 

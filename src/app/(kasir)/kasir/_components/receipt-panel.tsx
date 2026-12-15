@@ -30,6 +30,8 @@ export function ReceiptPanel({ sale, member, settings, onNew }: ReceiptPanelProp
     metode: row.metode,
     subtotal: row.subtotal,
     diskon: row.diskon,
+    promoNama: row.promoNama,
+    promoDiskon: row.promoDiskon,
     ppnPersen: row.ppnPersen,
     ppnNominal: row.ppnNominal,
     total: row.total,
@@ -82,6 +84,16 @@ export function ReceiptPanel({ sale, member, settings, onNew }: ReceiptPanelProp
               <dt className="text-xs text-ink-muted">Diskon</dt>
               <dd>
                 <Money value={-row.diskon} size={13} />
+              </dd>
+            </div>
+          ) : null}
+          {row.promoDiskon > 0 ? (
+            <div className="flex items-center justify-between gap-2">
+              <dt className="truncate text-xs text-ink-muted">
+                {row.promoNama ? `Promo ${row.promoNama}` : 'Promo'}
+              </dt>
+              <dd>
+                <Money value={-row.promoDiskon} size={13} />
               </dd>
             </div>
           ) : null}

@@ -155,7 +155,7 @@ export default async function MasukPage({
 
         <footer className="flex flex-col items-center gap-1.5 px-5 pb-6 text-xs leading-4 text-ink-subtle lg:pb-8">
           <p className="lg:hidden">Aman (HTTPS) · Akses sesuai peran</p>
-          <p>Satu toko per instalasi · v0.4.0</p>
+          <p>Satu toko per instalasi · v0.5.0</p>
         </footer>
       </section>
     </div>

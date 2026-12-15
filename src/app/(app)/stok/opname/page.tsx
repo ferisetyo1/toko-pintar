@@ -19,16 +19,18 @@ export default async function OpnamePage({
     listProducts({ limit: 500, offset: 0 }),
     listCategories(),
   ]);
+  const countable = rows.filter((p) => !p.isBundle);
 
   return (
     <OpnameForm
       today={formatTanggal(businessDate())}
-      preselectId={produk && rows.some((p) => p.id === produk) ? produk : null}
+      preselectId={produk && countable.some((p) => p.id === produk) ? produk : null}
       categories={categories.map((c) => ({ id: c.id, nama: c.nama }))}
-      products={rows.map((p) => ({
+      products={countable.map((p) => ({
         id: p.id,
         nama: p.nama,
         sku: p.sku,
+        barcode: p.barcode,
         satuan: p.satuan,
         stok: p.stok,
         kategoriId: p.kategoriId,

@@ -20,10 +20,12 @@ const chip =
 export function ProdukToolbar({
   filters,
   categories,
+  components,
   openNew,
 }: {
   filters: ProdukSearch;
   categories: CategoryRow[];
+  components: { id: string; nama: string; sku: string; satuan: string; stok: number }[];
   openNew: boolean;
 }) {
   const router = useRouter();
@@ -169,6 +171,7 @@ export function ProdukToolbar({
         open={showCreate}
         onClose={closeCreate}
         categories={categoryOptions.map((c) => ({ id: c.id, nama: c.nama }))}
+        components={components}
       />
       <CategoryModal
         open={showKategori}

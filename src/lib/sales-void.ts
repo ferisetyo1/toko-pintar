@@ -53,9 +53,12 @@ export async function voidSale(i: {
             not exists(select 1 from kas_closures where tanggal = ${tanggal}::date),
             'SUDAH_DITUTUP')`,
 
-      // S4 — restore stock and write one `masuk` movement per line.
+      // S4 — restore stock from the sale's original `penjualan` movements (this
+      // covers both plain products and bundle components) and write one `void`
+      // movement per restored product; the unique index blocks a second void.
       sql`with l as (
-            select produk_id, qty from sale_lines where sale_id = ${i.id}
+            select produk_id, -qty_delta as qty from stock_movements
+             where ref_type = 'penjualan' and ref_id = ${i.id} and qty_delta < 0
           ), upd as (
             update products p
                set stok = p.stok + l.qty, updated_at = now()
@@ -65,7 +68,8 @@ export async function voidSale(i: {
           ), mov as (
             insert into stock_movements
               (id, produk_id, jenis, qty_delta, stok_setelah, ref_type, ref_id, keterangan)
-            select gen_random_uuid(), upd.id, 'masuk', upd.qty, upd.stok, 'void', ${i.id}, ${alasan}
+            select gen_random_uuid()::text, upd.id, 'masuk', upd.qty, upd.stok,
+                   'void', ${i.id}, ${alasan}
               from upd
             returning 1
           )

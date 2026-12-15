@@ -34,6 +34,8 @@ async function reset(sql) {
     'stock_movements',
     'sale_lines',
     'sales',
+    'promos',
+    'bundle_items',
     'doc_counters',
     'products',
     'categories',
@@ -346,6 +348,34 @@ async function verify(sql) {
     ).n,
   )
   add('subtotal penjualan = jumlah baris', margin === 0, `${margin} penjualan tidak cocok`)
+
+  const totalPromo = Number(
+    (
+      await one(`select count(*)::int as n from sales
+                  where total <> subtotal - diskon - promo_diskon + ppn_nominal`)
+    ).n,
+  )
+  add('total penjualan = subtotal - diskon - promo + ppn', totalPromo === 0, `${totalPromo} penjualan tidak cocok`)
+
+  const bundleKosong = Number(
+    (
+      await one(`select count(*)::int as n from products p
+                  where p.is_bundle
+                    and not exists (select 1 from bundle_items b where b.produk_id = p.id)`)
+    ).n,
+  )
+  add('bundel punya komponen', bundleKosong === 0, `${bundleKosong} bundel tanpa komponen`)
+
+  const barcodeGanda = Number(
+    (
+      await one(`select count(*)::int as n from (
+                   select lower(barcode) from products
+                    where barcode <> '' and not arsip
+                    group by lower(barcode) having count(*) > 1
+                 ) d`)
+    ).n,
+  )
+  add('barcode aktif unik', barcodeGanda === 0, `${barcodeGanda} barcode ganda`)
 
   const width = Math.max(...checks.map((c) => c.nama.length))
   for (const c of checks) {
