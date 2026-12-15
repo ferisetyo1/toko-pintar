@@ -9,6 +9,10 @@ Halaman masuk dua panel dan flyer pemasaran.
 
 ### Ditambahkan
 
+- **Demo E2E MP4/GIF** — `marketing/e2e-demo.mp4` dan `e2e-demo.gif`
+  (login dua panel → dashboard → kasir → pembayaran tunai & kembalian →
+  laporan), direkam `tests/ui/e2e-demo.mjs`; berhenti sebelum menyimpan
+  transaksi agar data tidak berubah.
 - **Manual book PDF** — `docs/manual/toko-pintar-manual.pdf` (13 halaman A4,
   sumber `toko-pintar-manual.html`, render `tests/ui/render-manual.mjs`):
   masuk, peran, kasir, produk/stok, transaksi/kas, kasbon/member, laporan,
