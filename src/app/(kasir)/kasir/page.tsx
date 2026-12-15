@@ -36,7 +36,7 @@ interface KategoriRow {
 }
 
 /**
- * One read snapshot for the whole register: settings (never the PIN hash),
+ * One read snapshot for the whole register: settings (never credentials),
  * active products, categories. Everything below is a plain serializable payload
  * for the client — no `await` on the other side of the boundary.
  */

@@ -2,12 +2,12 @@ import { createHmac, timingSafeEqual } from 'node:crypto'
 import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { hashPin, pinIndexOf, verifyPin, PIN_RE } from './pin'
+import { hashPassword, verifyPassword } from './password'
 import { can, type Area, type Role } from './roles'
 import { getSessionUser, type SessionUser } from './users'
 
-// The PIN primitives live in lib/pin so DB tests can use them without Next.js.
-export { hashPin, pinIndexOf, verifyPin, PIN_RE }
+// The password primitives live in lib/password so DB tests can use them without Next.js.
+export { hashPassword, verifyPassword }
 
 export const SESSION_COOKIE = 'tp_session'
 export const SESSION_TTL_SEC = 12 * 60 * 60

@@ -64,7 +64,7 @@ export function KpiStrip({
   items: { label: string; value: ReactNode; hint?: string }[];
 }) {
   return (
-    <dl className="grid grid-cols-3 gap-px overflow-hidden rounded-md border border-border bg-border xl:grid-cols-6">
+    <dl className="grid grid-cols-1 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       {items.map((item) => (
         <div key={item.label} className="min-w-0 bg-surface px-3 py-3">
           <dt className="text-2xs font-medium tracking-[0.04em] text-ink-muted uppercase">
@@ -102,6 +102,7 @@ export function PeriodeTable({
   );
 
   return (
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-sm">
       <caption className="sr-only">
         Omzet, HPP, dan laba per {groupBy === "hari" ? "hari" : groupBy === "minggu" ? "pekan" : "bulan"}
@@ -169,6 +170,7 @@ export function PeriodeTable({
         </tr>
       </tfoot>
     </table>
+    </div>
   );
 }
 
@@ -201,6 +203,7 @@ export function TopProdukList({ rows, mode }: { rows: ProdukBaris[]; mode: "qty"
 /** Payment split: revenue comes from `sales` only, shares are largest-remainder. */
 export function MetodeTable({ rows }: { rows: MetodeBaris[] }) {
   return (
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-sm">
       <caption className="sr-only">Omzet dan jumlah transaksi per metode pembayaran</caption>
       <thead className="bg-surface-2">
@@ -234,6 +237,7 @@ export function MetodeTable({ rows }: { rows: MetodeBaris[] }) {
         ))}
       </tbody>
     </table>
+    </div>
   );
 }
 

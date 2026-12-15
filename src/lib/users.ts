@@ -1,16 +1,14 @@
 // lib/users — the people who can log in. One shop per install, so there is no
-// shop_id here either. PIN index is an HMAC so login is a single indexed read
-// (ADR 0005); the scrypt hash stays the only thing that proves the PIN.
+// shop_id here either. Login looks up the active row by email, then scrypt
+// proves the password.
 import { randomUUID } from 'node:crypto'
 import { AppError, runBatch, sql } from './db'
-import { pinIndexOf } from './pin'
 import type { Role } from './roles'
-
-export { pinIndexOf }
 
 export interface UserRow {
   id: string
   nama: string
+  email: string
   role: Role
   arsip: boolean
   lastLoginAt: string | null
@@ -26,18 +24,19 @@ export interface SessionUser {
 
 export interface UserInput {
   nama: string
+  email: string
   role: Role
 }
 
 interface DbRow {
   id: string
   nama: string
+  email: string
   role: string
   arsip: boolean
   last_login_at?: string | Date | null
   created_at?: string | Date | null
-  pin_hash: string
-  pin_index: string | null
+  password_hash: string
 }
 
 const iso = (v: string | Date | null | undefined): string | null =>
@@ -46,6 +45,7 @@ const iso = (v: string | Date | null | undefined): string | null =>
 const toUser = (r: DbRow): UserRow => ({
   id: r.id,
   nama: r.nama,
+  email: r.email,
   role: r.role as Role,
   arsip: r.arsip,
   lastLoginAt: iso(r.last_login_at),
@@ -53,7 +53,7 @@ const toUser = (r: DbRow): UserRow => ({
 })
 
 export async function listUsers(): Promise<UserRow[]> {
-  const rows = (await sql`select id, nama, role, arsip, last_login_at, created_at
+  const rows = (await sql`select id, nama, email, role, arsip, last_login_at, created_at
                             from users
                            order by arsip, case role when 'pemilik' then 0 when 'admin' then 1 else 2 end,
                                     lower(nama)`) as unknown as DbRow[]
@@ -68,35 +68,26 @@ export async function getSessionUser(uid: string): Promise<SessionUser | null> {
   return { uid: row.id, nama: row.nama, role: row.role as Role }
 }
 
-/** Login path: the PIN index finds the row, scrypt proves the PIN. */
-export async function findUserByPinIndex(index: string): Promise<{ id: string; pinHash: string } | null> {
-  const rows = (await sql`select id, pin_hash from users
-                           where pin_index = ${index} and not arsip`) as unknown as DbRow[]
+/** Login path: email finds the active row, scrypt proves the password. */
+export async function findUserByEmail(email: string): Promise<{ id: string; passwordHash: string } | null> {
+  const rows = (await sql`select id, password_hash from users
+                           where lower(email) = lower(${email}) and not arsip`) as unknown as DbRow[]
   const row = rows[0]
-  return row ? { id: row.id, pinHash: row.pin_hash } : null
+  return row ? { id: row.id, passwordHash: row.password_hash } : null
 }
 
-/** Users migrated from 0.1.0: they have a scrypt hash but no PIN index yet. */
-export async function findUsersWithoutPinIndex(): Promise<{ id: string; pinHash: string }[]> {
-  const rows = (await sql`select id, pin_hash from users
-                           where pin_index is null and not arsip`) as unknown as DbRow[]
-  return rows.map((r) => ({ id: r.id, pinHash: r.pin_hash }))
-}
-
-/** Backfill after a successful legacy login; also records the login time. */
-export async function noteLogin(id: string, index?: string): Promise<void> {
+/** Records the login time. */
+export async function noteLogin(id: string): Promise<void> {
   await runBatch([
-    index
-      ? sql`update users set pin_index = ${index}, last_login_at = now(), updated_at = now() where id = ${id}`
-      : sql`update users set last_login_at = now(), updated_at = now() where id = ${id}`,
+    sql`update users set last_login_at = now(), updated_at = now() where id = ${id}`,
   ])
 }
 
-export async function createUser(i: UserInput & { pinHash: string; pinIndex: string }): Promise<UserRow> {
+export async function createUser(i: UserInput & { passwordHash: string }): Promise<UserRow> {
   const [rows] = await runBatch([
-    sql`insert into users (id, nama, role, pin_hash, pin_index)
-        values (${randomUUID()}, ${i.nama}, ${i.role}, ${i.pinHash}, ${i.pinIndex})
-        returning id, nama, role, arsip, last_login_at, created_at`,
+    sql`insert into users (id, nama, email, role, password_hash)
+        values (${randomUUID()}, ${i.nama}, ${i.email.toLowerCase()}, ${i.role}, ${i.passwordHash})
+        returning id, nama, email, role, arsip, last_login_at, created_at`,
   ])
   return toUser(rows[0] as unknown as DbRow)
 }
@@ -109,7 +100,8 @@ export async function updateUser(id: string, i: UserInput): Promise<void> {
           or not exists (select 1 from users where id = ${id} and role = 'pemilik' and not arsip)
           or (select count(*) from users where role = 'pemilik' and not arsip) > 1,
           'PEMILIK_TERAKHIR')`,
-    sql`update users set nama = ${i.nama}, role = ${i.role}, updated_at = now()
+    sql`update users set nama = ${i.nama}, email = ${i.email.toLowerCase()}, role = ${i.role},
+               updated_at = now()
          where id = ${id}
          returning id`,
   ])
@@ -135,21 +127,21 @@ export async function setUserArchived(id: string, arsip: boolean, actorUid: stri
   if (rows.length === 0) throw new AppError('PENGGUNA_TIDAK_ADA')
 }
 
-export async function resetUserPin(id: string, pinHash: string, pinIndex: string): Promise<void> {
+export async function resetUserPassword(id: string, passwordHash: string): Promise<void> {
   const [rows] = await runBatch([
-    sql`update users set pin_hash = ${pinHash}, pin_index = ${pinIndex}, updated_at = now()
+    sql`update users set password_hash = ${passwordHash}, updated_at = now()
          where id = ${id}
          returning id`,
   ])
   if (rows.length === 0) throw new AppError('PENGGUNA_TIDAK_ADA')
 }
 
-/** Own PIN change: the old PIN proves ownership, the row is the target. */
-export async function changeOwnPin(id: string, pinHash: string, pinIndex: string): Promise<void> {
-  await resetUserPin(id, pinHash, pinIndex)
+/** Own password change: the old password proves ownership, the row is the target. */
+export async function changeOwnPassword(id: string, passwordHash: string): Promise<void> {
+  await resetUserPassword(id, passwordHash)
 }
 
-export async function pinHashOf(id: string): Promise<string | null> {
-  const rows = (await sql`select pin_hash from users where id = ${id} and not arsip`) as unknown as DbRow[]
-  return rows[0]?.pin_hash ?? null
+export async function passwordHashOf(id: string): Promise<string | null> {
+  const rows = (await sql`select password_hash from users where id = ${id} and not arsip`) as unknown as DbRow[]
+  return rows[0]?.password_hash ?? null
 }

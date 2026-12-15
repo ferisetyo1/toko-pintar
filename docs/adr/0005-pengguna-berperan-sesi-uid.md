@@ -1,6 +1,6 @@
 # ADR 0005 — Pengguna berperan, sesi berbasis `uid`
 
-- Status: diterima
+- Status: sebagian digantikan ADR 0006 (login email + kata sandi)
 - Tanggal: 2026-12-15
 - Menggantikan: ADR 0002 (PIN sesi, satu operator)
 

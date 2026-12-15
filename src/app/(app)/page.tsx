@@ -90,7 +90,7 @@ export default async function DashboardPage() {
     <div className="flex flex-col gap-3">
       <PageHeader title="Dashboard" />
 
-      <dl className="grid grid-cols-4 gap-3">
+      <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <StatCard
           label="Omzet hari ini"
           size={34}
@@ -112,7 +112,7 @@ export default async function DashboardPage() {
         />
       </dl>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-3">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card
           title="Omzet 7 hari"
           padded={0}
@@ -250,7 +250,8 @@ export default async function DashboardPage() {
             hint="Transaksi muncul di sini setelah kasir menyimpan penjualan."
           />
         ) : (
-          <table className="w-full table-fixed border-collapse text-sm">
+          <div className="overflow-x-auto">
+          <table className="min-w-[560px] border-collapse text-sm">
             <caption className="sr-only">Transaksi terakhir hari ini</caption>
             <thead className="bg-surface-2">
               <tr className="h-[30px]">
@@ -320,6 +321,7 @@ export default async function DashboardPage() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </Card>
     </div>

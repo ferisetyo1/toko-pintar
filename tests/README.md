@@ -13,7 +13,7 @@ tests/
   db/opname.test.ts       stock correction
   db/kas-close.test.ts    manual cash entries and the daily close
   db/kasbon.test.ts       debt payments and write-off
-  db/users.test.ts        PIN index, unique PIN/name, last-owner invariants
+  db/users.test.ts        email lookup, unique email/name, password hashing, last-owner invariants
   http/sale-flow.test.ts  one sale driven over HTTP against a running server
   helpers/ts.ts           lazy module loader (and the `.ts` resolve hook)
   helpers/resolve-ts.mjs  adds `.ts` when an extensionless `src/lib` import fails
@@ -90,12 +90,13 @@ total) run inside `denganKunci`.
 
 ## HTTP sale-flow smoke test
 
-It needs a running app and the seeded PIN:
+It needs a running app and the seeded owner account:
 
 ```powershell
 npm run dev
 $env:BASE_URL='http://localhost:3000'
-$env:TEST_PIN='123456'                      # the seed's PIN
+$env:TEST_EMAIL='pemilik@toko.local'        # the seeded owner email
+$env:TEST_PASSWORD='123456'                 # the seeded owner password
 node --env-file=.env.local --test tests/http/sale-flow.test.ts
 ```
 
@@ -106,7 +107,7 @@ masuk` and the product's stock in the DB, then opens `/struk/<id>` and asserts t
 runtime from the `createServerReference("<id>", …, "<name>")` call in the page's
 own JS chunks — nothing is hard-coded, and no production URL is assumed.
 
-Without `BASE_URL`/`TEST_PIN` (or without `DATABASE_URL`) the test skips with an
+Without `BASE_URL`/`TEST_EMAIL`/`TEST_PASSWORD` (or without `DATABASE_URL`) the test skips with an
 explicit message.
 
 ## Known gaps

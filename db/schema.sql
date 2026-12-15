@@ -225,14 +225,13 @@ from products p
 left join stock_movements m on m.produk_id = p.id
 group by p.id, p.nama, p.arsip, p.stok;
 
--- Users (ADR 0005). One row per person who can log in; `pin_index` is an HMAC
--- of the PIN so login is one indexed read, and `pin_hash` is still the proof.
+-- Users: one row per person who can log in, by email + password (scrypt).
 create table if not exists users (
   id            text primary key,
   nama          text not null check (length(trim(nama)) between 1 and 40),
+  email         text not null check (length(trim(email)) between 3 and 120),
   role          text not null check (role in ('pemilik', 'admin', 'kasir')),
-  pin_hash      text not null,
-  pin_index     text,
+  password_hash text not null,
   arsip         boolean not null default false,
   last_login_at timestamptz,
   created_at    timestamptz not null default now(),
@@ -240,15 +239,41 @@ create table if not exists users (
 );
 create unique index if not exists users_nama_aktif_uniq
   on users (lower(nama)) where not arsip;
-create unique index if not exists users_pin_index_uniq
-  on users (pin_index) where pin_index is not null;
 create index if not exists users_role_aktif_idx on users (role) where not arsip;
 
--- 0.1.0 upgrade: the shop PIN becomes the first owner. `pin_index` stays null
--- until that person logs in (scrypt cannot be reversed), so the login action
--- also scans legacy rows once and backfills the index.
-insert into users (id, nama, role, pin_hash, pin_index)
-select gen_random_uuid()::text, a.kasir_nama, 'pemilik', a.pin_hash, null
+-- 0.2.0 upgrade: PIN columns become email + password_hash. Existing rows keep
+-- their scrypt hash (so the old PIN is the password) and get a placeholder
+-- email derived from the name; the owner can change both in Pengaturan.
+alter table users add column if not exists email text;
+alter table users add column if not exists password_hash text;
+do $$
+begin
+  if exists (select 1 from information_schema.columns
+              where table_name = 'users' and column_name = 'pin_hash') then
+    execute 'update users set password_hash = pin_hash where password_hash is null';
+    execute 'alter table users alter column pin_hash drop not null';
+    execute 'alter table users drop column pin_hash';
+  end if;
+  execute 'drop index if exists users_pin_index_uniq';
+  if exists (select 1 from information_schema.columns
+              where table_name = 'users' and column_name = 'pin_index') then
+    execute 'alter table users drop column pin_index';
+  end if;
+end $$;
+update users
+   set email = lower(regexp_replace(trim(nama), '[^a-zA-Z0-9]+', '.', 'g')) || '@toko.local'
+ where email is null or trim(email) = '';
+update users set email = lower(trim(email)) where email <> lower(trim(email));
+alter table users alter column email set not null;
+alter table users alter column password_hash set not null;
+create unique index if not exists users_email_aktif_uniq
+  on users (lower(email)) where not arsip;
+
+-- 0.1.0 upgrade: the shop credential becomes the first owner.
+insert into users (id, nama, role, email, password_hash)
+select gen_random_uuid()::text, a.kasir_nama, 'pemilik',
+       lower(regexp_replace(trim(a.kasir_nama), '[^a-zA-Z0-9]+', '.', 'g')) || '@toko.local',
+       a.pin_hash
   from app_settings a
  where a.id = 'toko'
    and not exists (select 1 from users);

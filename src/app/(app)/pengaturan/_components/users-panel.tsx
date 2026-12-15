@@ -1,10 +1,10 @@
 'use client'
 
-// Owner-only user management (spec R5). The table is the whole surface: one
-// dialog adds or edits a person, one resets a PIN, one archives.
+// Owner-only user management. The table is the whole surface: one dialog adds
+// or edits a person, one resets a password, one archives.
 import { useState, type FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import { addUser, archiveUser, resetPin, updateUser } from '@/app/actions/users'
+import { addUser, archiveUser, resetPassword, updateUser } from '@/app/actions/users'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/confirm-dialog'
@@ -18,7 +18,7 @@ import { formatDateTime } from '@/lib/date'
 import { ROLE_LABEL, ROLES, type Role } from '@/lib/roles'
 import type { UserRow } from '@/lib/users'
 
-type Editor = null | { mode: 'add' | 'edit'; user?: UserRow } | { mode: 'pin'; user: UserRow }
+type Editor = null | { mode: 'add' | 'edit'; user?: UserRow } | { mode: 'sandi'; user: UserRow }
 
 const ROLE_OPTIONS = ROLES.map((r) => ({ value: r, label: ROLE_LABEL[r] }))
 
@@ -30,21 +30,28 @@ function initials(nama: string): string {
 export function UsersPanel({ users }: { users: UserRow[] }) {
   const router = useRouter()
   const [editor, setEditor] = useState<Editor>(null)
-  const [form, setForm] = useState({ nama: '', role: 'kasir' as Role, pin: '', pinUlang: '' })
+  const [form, setForm] = useState({
+    nama: '',
+    email: '',
+    role: 'kasir' as Role,
+    password: '',
+    passwordUlang: '',
+  })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
   const [archive, setArchive] = useState<UserRow | null>(null)
 
-  function open(mode: 'add' | 'edit' | 'pin', user?: UserRow) {
+  function open(mode: 'add' | 'edit' | 'sandi', user?: UserRow) {
     setErrors({})
     setForm({
       nama: user?.nama ?? '',
+      email: user?.email ?? '',
       role: user?.role ?? 'kasir',
-      pin: '',
-      pinUlang: '',
+      password: '',
+      passwordUlang: '',
     })
-    setEditor(mode === 'pin' ? { mode, user: user! } : { mode, user })
+    setEditor(mode === 'sandi' ? { mode, user: user! } : { mode, user })
   }
 
   function close() {
@@ -56,8 +63,8 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!editor || saving) return
-    if (editor.mode !== 'edit' && form.pin !== form.pinUlang) {
-      setErrors({ pinUlang: 'PIN tidak sama.' })
+    if (editor.mode !== 'edit' && form.password !== form.passwordUlang) {
+      setErrors({ passwordUlang: 'Kata sandi tidak sama.' })
       return
     }
     setSaving(true)
@@ -65,10 +72,20 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
     try {
       const result =
         editor.mode === 'add'
-          ? await addUser({ nama: form.nama, role: form.role, pin: form.pin })
+          ? await addUser({
+              nama: form.nama,
+              email: form.email,
+              role: form.role,
+              password: form.password,
+            })
           : editor.mode === 'edit'
-            ? await updateUser({ id: editor.user!.id, nama: form.nama, role: form.role })
-            : await resetPin({ id: editor.user!.id, pin: form.pin })
+            ? await updateUser({
+                id: editor.user!.id,
+                nama: form.nama,
+                email: form.email,
+                role: form.role,
+              })
+            : await resetPassword({ id: editor.user!.id, password: form.password })
       if (!result.ok) {
         setErrors({ ...(result.fieldErrors ?? {}), form: result.error })
         return
@@ -78,7 +95,7 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
           ? 'Pengguna ditambahkan'
           : editor.mode === 'edit'
             ? 'Pengguna diperbarui'
-            : 'PIN direset',
+            : 'Kata sandi direset',
       )
       setEditor(null)
       router.refresh()
@@ -110,6 +127,7 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
           </span>
           <span className="min-w-0">
             <span className="block truncate text-base font-medium text-ink">{u.nama}</span>
+            <span className="block truncate text-xs text-ink-subtle">{u.email}</span>
             <span className="block truncate text-xs text-ink-subtle">
               {u.lastLoginAt ? `Terakhir masuk ${formatDateTime(u.lastLoginAt)}` : 'Belum pernah masuk'}
             </span>
@@ -142,12 +160,12 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
       ? 'Tambah pengguna'
       : editor?.mode === 'edit'
         ? 'Ubah pengguna'
-        : 'Reset PIN'
+        : 'Reset kata sandi'
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-ink-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="min-w-[220px] flex-1 text-sm text-ink-muted">
           Tiga peran tetap: pemilik, admin, kasir. Minimal satu pemilik aktif harus ada.
         </p>
         <Button variant="primary" size="md" onClick={() => open('add')}>
@@ -169,8 +187,8 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
               <Button size="sm" variant="ghost" onClick={() => open('edit', u)}>
                 Ubah
               </Button>
-              <Button size="sm" variant="ghost" onClick={() => open('pin', u)}>
-                PIN
+              <Button size="sm" variant="ghost" onClick={() => open('sandi', u)}>
+                Sandi
               </Button>
               <Button
                 size="sm"
@@ -203,7 +221,7 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
         }
       >
         <form id="user-form" onSubmit={submit} className="flex flex-col gap-3" noValidate>
-          {editor?.mode !== 'pin' ? (
+          {editor?.mode !== 'sandi' ? (
             <>
               <Field label="Nama" htmlFor="user-nama" required error={errors.nama}>
                 <Input
@@ -214,6 +232,19 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
                   disabled={saving}
                   invalid={Boolean(errors.nama)}
                   onChange={(e) => setForm((f) => ({ ...f, nama: e.target.value }))}
+                />
+              </Field>
+              <Field label="Email" htmlFor="user-email" required error={errors.email}>
+                <Input
+                  id="user-email"
+                  type="email"
+                  inputMode="email"
+                  value={form.email}
+                  maxLength={120}
+                  autoComplete="off"
+                  disabled={saving}
+                  invalid={Boolean(errors.email)}
+                  onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
                 />
               </Field>
               <Field label="Peran" htmlFor="user-role" required error={errors.role}>
@@ -230,38 +261,40 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
             </>
           ) : (
             <p className="text-sm text-ink-muted">
-              PIN baru untuk <span className="font-medium text-ink">{editor.user?.nama}</span>.
+              Kata sandi baru untuk <span className="font-medium text-ink">{editor.user?.nama}</span>.
             </p>
           )}
 
           {editor?.mode !== 'edit' ? (
             <>
-              <Field label="PIN" htmlFor="user-pin" required error={errors.pin} hint="4–6 angka.">
+              <Field
+                label={editor?.mode === 'sandi' ? 'Kata sandi baru' : 'Kata sandi'}
+                htmlFor="user-password"
+                required
+                error={errors.password}
+                hint="6–72 karakter."
+              >
                 <Input
-                  id="user-pin"
-                  value={form.pin}
-                  maxLength={6}
-                  inputMode="numeric"
+                  id="user-password"
+                  type="password"
+                  value={form.password}
+                  maxLength={72}
                   autoComplete="new-password"
-                  numeric
                   disabled={saving}
-                  invalid={Boolean(errors.pin)}
-                  onChange={(e) => setForm((f) => ({ ...f, pin: e.target.value.replace(/\D/g, '').slice(0, 6) }))}
+                  invalid={Boolean(errors.password)}
+                  onChange={(e) => setForm((f) => ({ ...f, password: e.target.value }))}
                 />
               </Field>
-              <Field label="Ulangi PIN" htmlFor="user-pin-ulang" required error={errors.pinUlang}>
+              <Field label="Ulangi kata sandi" htmlFor="user-password-ulang" required error={errors.passwordUlang}>
                 <Input
-                  id="user-pin-ulang"
-                  value={form.pinUlang}
-                  maxLength={6}
-                  inputMode="numeric"
+                  id="user-password-ulang"
+                  type="password"
+                  value={form.passwordUlang}
+                  maxLength={72}
                   autoComplete="new-password"
-                  numeric
                   disabled={saving}
-                  invalid={Boolean(errors.pinUlang)}
-                  onChange={(e) =>
-                    setForm((f) => ({ ...f, pinUlang: e.target.value.replace(/\D/g, '').slice(0, 6) }))
-                  }
+                  invalid={Boolean(errors.passwordUlang)}
+                  onChange={(e) => setForm((f) => ({ ...f, passwordUlang: e.target.value }))}
                 />
               </Field>
             </>
@@ -284,7 +317,7 @@ export function UsersPanel({ users }: { users: UserRow[] }) {
         body={
           <p className="text-sm text-ink-muted">
             {archive?.arsip
-              ? `${archive.nama} bisa masuk lagi dengan PIN lamanya.`
+              ? `${archive.nama} bisa masuk lagi dengan kata sandinya.`
               : `${archive?.nama} tidak bisa masuk lagi. Nama pada transaksi lama tidak berubah.`}
           </p>
         }

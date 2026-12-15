@@ -47,7 +47,7 @@ export function CartPanel({
   return (
     <section
       aria-label="Keranjang"
-      className="flex min-h-0 min-w-0 flex-col border-l border-border bg-surface"
+      className="flex max-h-[45dvh] min-h-0 min-w-0 flex-col border-t border-border bg-surface lg:max-h-none lg:border-t-0 lg:border-l"
     >
       <header className="flex h-9 shrink-0 items-center justify-between gap-2 border-b border-border-subtle px-3">
         <p className="text-xs font-semibold text-ink">{totals.itemCount} item</p>

@@ -84,7 +84,7 @@
   --control-h-lg: 36px;
   --touch-min: 44px;
   --content-max: 1040px;
-  --content-gutter: 32px;
+  --content-gutter: 16px;
   --tile-min-w: 150px;
   --tile-min-h: 56px;
 
@@ -119,6 +119,12 @@
   ::selection {
     background-color: var(--color-primary-soft);
     color: var(--color-primary-ink);
+  }
+
+  @media (min-width: 1024px) {
+    :root {
+      --content-gutter: 32px;
+    }
   }
 
   @media (min-width: 1440px) {

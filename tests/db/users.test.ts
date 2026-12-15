@@ -1,38 +1,38 @@
-// Users and PINs (ADR 0005): login lookup by HMAC index, unique PIN/name,
-// and the invariants that stop a shop from losing its last owner.
+// Users and passwords: email lookup, unique email/name, password hashing, and
+// the invariants that stop a shop from losing its last owner.
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { lib } from '../helpers/ts.ts'
-import type { UsersMod } from './_types.ts'
-import type { PinMod } from './_types.ts'
+import type { PasswordMod, UsersMod } from './_types.ts'
 import { db, dbTest } from '../helpers/db.ts'
 
 const sudah = new Set<string>()
 
-/** Fetch a server module once per file (each has import-time env guards). */
 async function users(): Promise<UsersMod> {
   return lib<UsersMod>('users')
 }
 
-async function pinLib(): Promise<PinMod> {
-  return lib<PinMod>('pin')
+async function passwordLib(): Promise<PasswordMod> {
+  return lib<PasswordMod>('password')
 }
 
-/** Create a throwaway user; returns its id and PIN. */
-async function buat(o: { nama?: string; role?: 'pemilik' | 'admin' | 'kasir'; pin?: string }) {
+/** Create a throwaway user; returns its id, email, and password. */
+async function buat(o: { nama?: string; role?: 'pemilik' | 'admin' | 'kasir'; email?: string }) {
   const { sql } = await db()
   const u = await users()
-  const a = await pinLib()
-  const pin = o.pin ?? String(Math.floor(1000 + Math.random() * 900000))
-  const nama = o.nama ?? `uji-${randomUUID().slice(0, 8)}`
+  const a = await passwordLib()
+  const id = randomUUID().slice(0, 8)
+  const email = o.email ?? `uji-${id}@toko.local`
+  const nama = o.nama ?? `uji-${id}`
+  const password = `rahasia-${id}`
   const row = await u.createUser({
     nama,
+    email,
     role: o.role ?? 'kasir',
-    pinHash: await a.hashPin(pin),
-    pinIndex: u.pinIndexOf(pin),
+    passwordHash: await a.hashPassword(password),
   })
   sudah.add(row.id)
-  return { id: row.id, pin, nama, sql }
+  return { id: row.id, email, password, nama, sql }
 }
 
 async function bersihkan(): Promise<void> {
@@ -52,26 +52,26 @@ async function gagal(janji: Promise<unknown>): Promise<string> {
   return 'TIDAK_GAGAL'
 }
 
-dbTest('a new user is found by the HMAC index and its PIN verifies', async () => {
+dbTest('a new user is found by email (case-insensitive) and its password verifies', async () => {
   try {
     const u = await users()
-    const a = await pinLib()
+    const a = await passwordLib()
     const dibuat = await buat({ role: 'kasir' })
-    const found = await u.findUserByPinIndex(u.pinIndexOf(dibuat.pin))
+    const found = await u.findUserByEmail(dibuat.email.toUpperCase())
     assert.equal(found?.id, dibuat.id)
-    assert.equal(await a.verifyPin(dibuat.pin, found!.pinHash), true)
-    assert.equal(await a.verifyPin('000000', found!.pinHash), false)
+    assert.equal(await a.verifyPassword(dibuat.password, found!.passwordHash), true)
+    assert.equal(await a.verifyPassword('salah-sekali', found!.passwordHash), false)
   } finally {
     await bersihkan()
   }
 })
 
-dbTest('two active users cannot share a PIN', async () => {
+dbTest('two active users cannot share an email', async () => {
   try {
-    const pin = String(100000 + Math.floor(Math.random() * 899999))
-    await buat({ pin })
-    const code = await gagal(buat({ pin }))
-    assert.equal(code, 'PIN_DIPAKAI')
+    const email = `kembar-${randomUUID().slice(0, 8)}@toko.local`
+    await buat({ email })
+    const code = await gagal(buat({ email: email.toUpperCase() }))
+    assert.equal(code, 'EMAIL_DIPAKAI')
   } finally {
     await bersihkan()
   }
@@ -88,15 +88,15 @@ dbTest('two active users cannot share a name', async () => {
   }
 })
 
-dbTest('an archived user is no longer found by PIN', async () => {
+dbTest('an archived user is no longer found by email', async () => {
   try {
     const u = await users()
     const dibuat = await buat({})
     const lain = await buat({})
     await u.setUserArchived(dibuat.id, true, lain.id)
-    assert.equal(await u.findUserByPinIndex(u.pinIndexOf(dibuat.pin)), null)
+    assert.equal(await u.findUserByEmail(dibuat.email), null)
     await u.setUserArchived(dibuat.id, false, lain.id)
-    assert.equal((await u.findUserByPinIndex(u.pinIndexOf(dibuat.pin)))?.id, dibuat.id)
+    assert.equal((await u.findUserByEmail(dibuat.email))?.id, dibuat.id)
   } finally {
     await bersihkan()
   }
@@ -125,7 +125,7 @@ dbTest('the only owner cannot be archived or demoted', async () => {
     const lain = await buat({})
     assert.equal(await gagal(u.setUserArchived(pemilik, true, lain.id)), 'PEMILIK_TERAKHIR')
     assert.equal(
-      await gagal(u.updateUser(pemilik, { nama: 'Tetap Pemilik', role: 'admin' })),
+      await gagal(u.updateUser(pemilik, { nama: 'Tetap Pemilik', email: 'tetap@toko.local', role: 'admin' })),
       'PEMILIK_TERAKHIR',
     )
   } finally {
@@ -133,30 +133,33 @@ dbTest('the only owner cannot be archived or demoted', async () => {
   }
 })
 
-dbTest('resetting a PIN retires the old one and activates the new one', async () => {
+dbTest('resetting a password retires the old one and activates the new one', async () => {
   try {
     const u = await users()
-    const a = await pinLib()
+    const a = await passwordLib()
     const dibuat = await buat({})
-    const baru = String(100000 + Math.floor(Math.random() * 899999))
-    await u.resetUserPin(dibuat.id, await a.hashPin(baru), u.pinIndexOf(baru))
-    assert.equal(await u.findUserByPinIndex(u.pinIndexOf(dibuat.pin)), null)
-    const found = await u.findUserByPinIndex(u.pinIndexOf(baru))
+    const baru = `baru-${randomUUID().slice(0, 8)}`
+    await u.resetUserPassword(dibuat.id, await a.hashPassword(baru))
+    const found = await u.findUserByEmail(dibuat.email)
     assert.equal(found?.id, dibuat.id)
-    assert.equal(await a.verifyPin(baru, found!.pinHash), true)
+    assert.equal(await a.verifyPassword(dibuat.password, found!.passwordHash), false)
+    assert.equal(await a.verifyPassword(baru, found!.passwordHash), true)
   } finally {
     await bersihkan()
   }
 })
 
-dbTest('0.1.0 migration runs once: the owner row is never duplicated', async () => {
-  const { sql } = await db()
-  const [before] = (await sql.query('select count(*)::int as n from users')) as unknown as { n: number }[]
-  await sql.query(`insert into users (id, nama, role, pin_hash, pin_index)
-                   select gen_random_uuid()::text, a.kasir_nama, 'pemilik', a.pin_hash, null
-                     from app_settings a
-                    where a.id = 'toko'
-                      and not exists (select 1 from users)`)
-  const [after] = (await sql.query('select count(*)::int as n from users')) as unknown as { n: number }[]
-  assert.equal(after.n, before.n)
+dbTest('updating a user changes name, email, and role', async () => {
+  try {
+    const u = await users()
+    const dibuat = await buat({})
+    const emailBaru = `ubah-${randomUUID().slice(0, 8)}@toko.local`
+    await u.updateUser(dibuat.id, { nama: 'Nama Baru', email: emailBaru, role: 'admin' })
+    const rows = (await u.listUsers()).filter((r) => r.id === dibuat.id)
+    assert.equal(rows[0]?.email, emailBaru)
+    assert.equal(rows[0]?.nama, 'Nama Baru')
+    assert.equal(rows[0]?.role, 'admin')
+  } finally {
+    await bersihkan()
+  }
 })

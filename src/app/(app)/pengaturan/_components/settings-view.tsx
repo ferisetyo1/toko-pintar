@@ -2,10 +2,10 @@
 
 // Four tabs, one shop row. Every write is server-confirmed: the form keeps its
 // values, errors come back per field, the footer button unlocks only when dirty.
-import { useState, type FormEvent, type InputHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useState, type FormEvent, type TextareaHTMLAttributes } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { logout } from '@/app/actions/auth'
-import { saveSettings, updatePin } from '@/app/actions/settings'
+import { saveSettings, updatePassword } from '@/app/actions/settings'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { cn } from '@/components/ui/cn'
@@ -62,7 +62,7 @@ export function SettingsView({
   userName: string
   users: UserRow[]
 }) {
-  // Kasir and admin still own their PIN: the Akun tab stays open to everyone,
+  // Kasir and admin still own their password: the Akun tab stays open to everyone,
   // the rest of settings is owner-only (architecture §4).
   const allowed = TABS.filter((t) => role === 'pemilik' || t.value === 'akun')
   const router = useRouter()
@@ -79,8 +79,8 @@ export function SettingsView({
   const [form, setForm] = useState<Form>(() => toForm(settings))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [saving, setSaving] = useState(false)
-  const [pin, setPin] = useState({ pinLama: '', pinBaru: '', pinUlang: '' })
-  const [pinSaving, setPinSaving] = useState(false)
+  const [sandi, setSandi] = useState({ passwordLama: '', passwordBaru: '', passwordUlang: '' })
+  const [sandiSaving, setSandiSaving] = useState(false)
   const [loggingOut, setLoggingOut] = useState(false)
   const [toast, setToast] = useState<string | null>(null)
 
@@ -102,8 +102,8 @@ export function SettingsView({
     setForm((f) => ({ ...f, [key]: value }))
   }
 
-  function setPinField(key: keyof typeof pin, value: string) {
-    setPin((p) => ({ ...p, [key]: value.replace(/\D/g, '').slice(0, 6) }))
+  function setSandiField(key: keyof typeof sandi, value: string) {
+    setSandi((p) => ({ ...p, [key]: value }))
   }
 
   function go(next: TabId) {
@@ -150,24 +150,24 @@ export function SettingsView({
     }
   }
 
-  async function submitPin(e: FormEvent<HTMLFormElement>) {
+  async function submitPassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (pinSaving) return
-    setPinSaving(true)
+    if (sandiSaving) return
+    setSandiSaving(true)
     setErrors({})
     try {
-      const result = await updatePin(pin)
+      const result = await updatePassword(sandi)
       if (!result.ok) {
         const fieldErrors = result.fieldErrors ?? {}
         setErrors({ ...fieldErrors, form: result.error })
         focusFirst(fieldErrors)
         return
       }
-      setPin({ pinLama: '', pinBaru: '', pinUlang: '' })
-      setToast('PIN diubah')
+      setSandi({ passwordLama: '', passwordBaru: '', passwordUlang: '' })
+      setToast('Kata sandi diubah')
       router.refresh()
     } finally {
-      setPinSaving(false)
+      setSandiSaving(false)
     }
   }
 
@@ -183,12 +183,14 @@ export function SettingsView({
         value={tab}
         onChange={(value) => go(value as TabId)}
         variant="chip"
+        scroll
         label="Bagian pengaturan"
         panels
       />
 
       <fieldset
         id={`panel-${tab}`}
+        className="min-w-0"
         role="tabpanel"
         aria-label={TABS.find((t) => t.value === tab)?.label}
       >
@@ -362,47 +364,62 @@ export function SettingsView({
               <Card title="Akun" dense>
                 <p className="text-sm text-ink-muted">
                   Masuk sebagai <span className="font-medium text-ink">{userName}</span> (
-                  {ROLE_LABEL[role]}). Ganti PIN kapan saja; nama dan peran diatur pemilik.
+                  {ROLE_LABEL[role]}). Ganti kata sandi kapan saja; nama, email, dan peran diatur pemilik.
                 </p>
               </Card>
             )}
 
-            <Card title="Ubah PIN" dense>
-              <form onSubmit={submitPin} className="flex flex-col gap-3" noValidate>
-                <Field label="PIN saat ini" htmlFor="pinLama" required error={errors.pinLama}>
-                  <PinInput
-                    id="pinLama"
-                    value={pin.pinLama}
+            <Card title="Ubah kata sandi" dense>
+              <form onSubmit={submitPassword} className="flex flex-col gap-3" noValidate>
+                <Field label="Kata sandi saat ini" htmlFor="passwordLama" required error={errors.passwordLama}>
+                  <Input
+                    id="passwordLama"
+                    type="password"
+                    size={40}
                     autoComplete="current-password"
-                    disabled={pinSaving}
-                    invalid={Boolean(errors.pinLama)}
-                    onChange={(v) => setPinField('pinLama', v)}
+                    maxLength={72}
+                    disabled={sandiSaving}
+                    invalid={Boolean(errors.passwordLama)}
+                    value={sandi.passwordLama}
+                    onChange={(e) => setSandiField('passwordLama', e.target.value)}
                   />
                 </Field>
-                <Field label="PIN baru" htmlFor="pinBaru" required error={errors.pinBaru} hint="4–6 angka.">
-                  <PinInput
-                    id="pinBaru"
-                    value={pin.pinBaru}
+                <Field
+                  label="Kata sandi baru"
+                  htmlFor="passwordBaru"
+                  required
+                  error={errors.passwordBaru}
+                  hint="6–72 karakter."
+                >
+                  <Input
+                    id="passwordBaru"
+                    type="password"
+                    size={40}
                     autoComplete="new-password"
-                    disabled={pinSaving}
-                    invalid={Boolean(errors.pinBaru)}
-                    onChange={(v) => setPinField('pinBaru', v)}
+                    maxLength={72}
+                    disabled={sandiSaving}
+                    invalid={Boolean(errors.passwordBaru)}
+                    value={sandi.passwordBaru}
+                    onChange={(e) => setSandiField('passwordBaru', e.target.value)}
                   />
                 </Field>
-                <Field label="Ulangi PIN baru" htmlFor="pinUlang" required error={errors.pinUlang}>
-                  <PinInput
-                    id="pinUlang"
-                    value={pin.pinUlang}
+                <Field label="Ulangi kata sandi baru" htmlFor="passwordUlang" required error={errors.passwordUlang}>
+                  <Input
+                    id="passwordUlang"
+                    type="password"
+                    size={40}
                     autoComplete="new-password"
-                    disabled={pinSaving}
-                    invalid={Boolean(errors.pinUlang)}
-                    onChange={(v) => setPinField('pinUlang', v)}
+                    maxLength={72}
+                    disabled={sandiSaving}
+                    invalid={Boolean(errors.passwordUlang)}
+                    value={sandi.passwordUlang}
+                    onChange={(e) => setSandiField('passwordUlang', e.target.value)}
                   />
                 </Field>
-                <div className="flex items-center justify-between gap-3">
-                  <p className="text-xs text-ink-muted">Tidak ada pemulihan PIN. Simpan di tempat aman.</p>
-                  <Button type="submit" variant="primary" loading={pinSaving}>
-                    Ubah PIN
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-xs text-ink-muted">Tidak ada pemulihan kata sandi. Simpan di tempat aman.</p>
+                  <Button type="submit" variant="primary" loading={sandiSaving}>
+                    Ubah kata sandi
                   </Button>
                 </div>
               </form>
@@ -604,37 +621,6 @@ function Segmented<T extends string>({
         )
       })}
     </div>
-  )
-}
-
-function PinInput({
-  value,
-  autoComplete,
-  disabled,
-  invalid,
-  onChange,
-  ...rest
-}: {
-  value: string
-  autoComplete: string
-  disabled?: boolean
-  invalid?: boolean
-  onChange: (value: string) => void
-} & Pick<InputHTMLAttributes<HTMLInputElement>, 'id' | 'aria-describedby' | 'aria-invalid' | 'aria-required'>) {
-  return (
-    <Input
-      {...rest}
-      type="password"
-      value={value}
-      inputMode="numeric"
-      pattern="[0-9]*"
-      maxLength={6}
-      autoComplete={autoComplete}
-      disabled={disabled}
-      invalid={invalid}
-      onChange={(e) => onChange(e.target.value)}
-      className="w-40 tracking-[0.4em]"
-    />
   )
 }
 

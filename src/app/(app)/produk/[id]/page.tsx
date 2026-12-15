@@ -109,6 +109,7 @@ async function ProdukDetail({ params, searchParams }: { params: Params; searchPa
               </Link>
             }
           >
+            <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <caption className="sr-only">Pergerakan stok {product.nama}</caption>
               <thead className="bg-surface-2">
@@ -171,6 +172,7 @@ async function ProdukDetail({ params, searchParams }: { params: Params; searchPa
                 )}
               </tbody>
             </table>
+            </div>
 
             {!all && total > movements.length ? (
               <div className="flex justify-end border-t border-border-subtle p-2">

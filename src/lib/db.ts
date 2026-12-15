@@ -18,8 +18,8 @@ import {
 /** Codes from architecture §3, plus the two transport-level fallbacks. */
 export type ErrorCode =
   | 'AUTH_REQUIRED'
-  | 'PIN_SALAH'
-  | 'PIN_THROTTLED'
+  | 'LOGIN_SALAH'
+  | 'LOGIN_THROTTLED'
   | 'SETUP_DITUTUP'
   | 'VALIDASI'
   | 'SKU_DUPLIKAT'
@@ -34,7 +34,7 @@ export type ErrorCode =
   | 'SUDAH_DITUTUP'
   | 'KATEGORI_TIDAK_KOSONG'
   | 'TIDAK_BERHAK'
-  | 'PIN_DIPAKAI'
+  | 'EMAIL_DIPAKAI'
   | 'NAMA_DIPAKAI'
   | 'PEMILIK_TERAKHIR'
   | 'TIDAK_BISA_ARSIP_SENDIRI'
@@ -45,8 +45,8 @@ export type ErrorCode =
 
 const PESAN: Record<ErrorCode, string> = {
   AUTH_REQUIRED: 'Sesi berakhir. Masuk lagi.',
-  PIN_SALAH: 'PIN salah.',
-  PIN_THROTTLED: 'Terlalu banyak percobaan. Coba lagi nanti.',
+  LOGIN_SALAH: 'Email atau kata sandi salah.',
+  LOGIN_THROTTLED: 'Terlalu banyak percobaan. Coba lagi nanti.',
   SETUP_DITUTUP: 'Toko sudah disiapkan.',
   VALIDASI: 'Data tidak valid.',
   SKU_DUPLIKAT: 'SKU sudah dipakai produk lain.',
@@ -61,7 +61,7 @@ const PESAN: Record<ErrorCode, string> = {
   SUDAH_DITUTUP: 'Kas tanggal ini sudah ditutup.',
   KATEGORI_TIDAK_KOSONG: 'Kategori masih dipakai produk.',
   TIDAK_BERHAK: 'Peran Anda tidak boleh melakukan ini.',
-  PIN_DIPAKAI: 'PIN itu sudah dipakai pengguna lain.',
+  EMAIL_DIPAKAI: 'Email itu sudah dipakai pengguna lain.',
   NAMA_DIPAKAI: 'Nama itu sudah dipakai pengguna lain.',
   PEMILIK_TERAKHIR: 'Minimal satu pemilik aktif harus tetap ada.',
   TIDAK_BISA_ARSIP_SENDIRI: 'Anda tidak bisa mengarsipkan akun sendiri.',
@@ -92,7 +92,7 @@ const CONSTRAINT_CODES: Record<string, ErrorCode> = {
   kas_entries_idempotency_key_key: 'DUPLIKAT',
   kasbon_payments_idempotency_key_key: 'DUPLIKAT',
   kas_closures_tanggal_key: 'SUDAH_DITUTUP',
-  users_pin_index_uniq: 'PIN_DIPAKAI',
+  users_email_aktif_uniq: 'EMAIL_DIPAKAI',
   users_nama_aktif_uniq: 'NAMA_DIPAKAI',
   sales_diskon_check: 'DISKON_TERLALU_BESAR',
   sales_kembalian_check: 'BAYAR_KURANG',

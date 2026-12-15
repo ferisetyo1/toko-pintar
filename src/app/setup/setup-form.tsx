@@ -10,13 +10,15 @@ import { Input } from "@/components/ui/input";
 export function SetupForm() {
   const router = useRouter();
   const [namaToko, setNamaToko] = useState("");
-  const [pin, setPin] = useState("");
-  const [pinUlang, setPinUlang] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [passwordUlang, setPasswordUlang] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
   const namaRef = useRef<HTMLInputElement>(null);
-  const pinRef = useRef<HTMLInputElement>(null);
-  const pinUlangRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
+  const passwordUlangRef = useRef<HTMLInputElement>(null);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -24,26 +26,28 @@ export function SetupForm() {
 
     const nextErrors: Record<string, string> = {};
     if (namaToko.trim().length === 0) nextErrors.namaToko = "Nama toko wajib diisi.";
-    if (!/^\d{4,6}$/.test(pin)) nextErrors.pin = "PIN terdiri dari 4–6 angka.";
-    if (pinUlang !== pin) nextErrors.pinUlang = "PIN tidak cocok.";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) nextErrors.email = "Email tidak valid.";
+    if (password.length < 6) nextErrors.password = "Kata sandi minimal 6 karakter.";
+    if (passwordUlang !== password) nextErrors.passwordUlang = "Kata sandi tidak cocok.";
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length > 0) {
       // AC: the first invalid field receives focus on submit.
       if (nextErrors.namaToko) namaRef.current?.focus();
-      else if (nextErrors.pin) pinRef.current?.focus();
-      else pinUlangRef.current?.focus();
+      else if (nextErrors.email) emailRef.current?.focus();
+      else if (nextErrors.password) passwordRef.current?.focus();
+      else passwordUlangRef.current?.focus();
       return;
     }
 
     setPending(true);
     try {
-      const payload = { namaToko: namaToko.trim(), pin, pinUlang };
+      const payload = { namaToko: namaToko.trim(), email: email.trim(), password, passwordUlang };
       const result = await setupShop(payload);
       if (!result.ok) {
         setErrors({ ...(result.fieldErrors ?? {}), form: result.error });
         return;
       }
-      router.replace("/masuk");
+      router.replace("/");
     } finally {
       setPending(false);
     }
@@ -72,36 +76,45 @@ export function SetupForm() {
         </Field>
 
         <fieldset className="flex flex-col gap-3 border-0 p-0">
-          <legend className="mb-1 text-base font-medium text-ink">PIN</legend>
-          <Field label="PIN" htmlFor="pin" required error={errors.pin} hint="4–6 angka">
+          <legend className="mb-1 text-base font-medium text-ink">Akun pemilik</legend>
+          <Field label="Email" htmlFor="email" required error={errors.email}>
             <Input
-              id="pin"
-              ref={pinRef}
-              type="password"
+              id="email"
+              ref={emailRef}
+              type="email"
               size={40}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
-              autoComplete="new-password"
-              value={pin}
+              inputMode="email"
+              autoComplete="email"
+              maxLength={120}
+              value={email}
               disabled={pending}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="tracking-[0.4em]"
+              onChange={(e) => setEmail(e.target.value)}
             />
           </Field>
-          <Field label="Ulangi PIN" htmlFor="pinUlang" required error={errors.pinUlang}>
+          <Field label="Kata sandi" htmlFor="password" required error={errors.password} hint="Minimal 6 karakter.">
             <Input
-              id="pinUlang"
-              ref={pinUlangRef}
+              id="password"
+              ref={passwordRef}
               type="password"
               size={40}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
               autoComplete="new-password"
-              value={pinUlang}
+              maxLength={72}
+              value={password}
               disabled={pending}
-              onChange={(e) => setPinUlang(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              onChange={(e) => setPassword(e.target.value)}
+            />
+          </Field>
+          <Field label="Ulangi kata sandi" htmlFor="passwordUlang" required error={errors.passwordUlang}>
+            <Input
+              id="passwordUlang"
+              ref={passwordUlangRef}
+              type="password"
+              size={40}
+              autoComplete="new-password"
+              maxLength={72}
+              value={passwordUlang}
+              disabled={pending}
+              onChange={(e) => setPasswordUlang(e.target.value)}
             />
           </Field>
         </fieldset>
@@ -117,7 +130,7 @@ export function SetupForm() {
         </Button>
 
         <p className="text-xs text-ink-muted">
-          PIN dipakai semua orang di toko ini. Bisa diubah nanti di Pengaturan.
+          Email dan kata sandi dipakai untuk masuk sebagai pemilik. Bisa diubah nanti di Pengaturan.
         </p>
       </form>
     </section>

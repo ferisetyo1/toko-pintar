@@ -1,5 +1,5 @@
 // One end-to-end pass over the sale flow, over real HTTP: log in with the seeded
-// PIN, read a product page, post `createSale` through the server-action
+// owner account, read a product page, post `createSale` through the server-action
 // endpoint, then read the receipt page. Skipped unless a running server is
 // configured (`BASE_URL`) and the DB is reachable for the row assertions.
 //
@@ -13,12 +13,13 @@ import { lib } from '../helpers/ts.ts'
 import { DB_TERSEDIA, SKIP_DB, baca, db, type Run, withCleanup } from '../helpers/db.ts'
 
 const BASE = (process.env.BASE_URL ?? '').replace(/\/+$/, '')
-const PIN = process.env.TEST_PIN ?? ''
-const AKTIF = Boolean(BASE && PIN && process.env.DATABASE_URL?.trim())
+const EMAIL = process.env.TEST_EMAIL ?? ''
+const SANDI = process.env.TEST_PASSWORD ?? ''
+const AKTIF = Boolean(BASE && EMAIL && SANDI && process.env.DATABASE_URL?.trim())
 
 const SKIP_HTTP = AKTIF
   ? false
-  : 'HTTP tidak dikonfigurasi: set BASE_URL dan TEST_PIN (lihat tests/README.md)'
+  : 'HTTP tidak dikonfigurasi: set BASE_URL, TEST_EMAIL, dan TEST_PASSWORD (lihat tests/README.md)'
 const SKIP = !DB_TERSEDIA ? SKIP_DB : SKIP_HTTP
 
 type Checkout = typeof import('../../src/lib/sales-checkout.ts')
@@ -87,15 +88,15 @@ test(
     const { sql } = await db()
     const { computeSaleTotals } = await lib<Checkout>('sales-checkout')
 
-    // 1. Login with the seeded PIN. A failed login is a configuration error, not
+    // 1. Login with the seeded owner account. A failed login is a configuration error, not
     //    a silent skip: the test would otherwise pass having exercised nothing.
     const masuk = await fetch(`${BASE}/masuk`).then((r) => r.text())
     const login = await panggil(`${BASE}/masuk`, await aksi(masuk, 'login'), [
-      { pin: PIN, next: '/kasir' },
+      { email: EMAIL, password: SANDI, next: '/kasir' },
     ])
     assert.ok(
       login.sesi.length === 1,
-      `login PIN diterima (status ${login.res.status}): ${teks(login.body).slice(0, 300)}`,
+      `login diterima (status ${login.res.status}): ${teks(login.body).slice(0, 300)}`,
     )
     const cookie = login.sesi[0]
 

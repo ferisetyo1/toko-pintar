@@ -19,6 +19,7 @@ export const ICON_NAMES = [
   "trash",
   "printer",
   "panel-left",
+  "menu",
   "log-out",
   "alert-triangle",
   "calendar",
@@ -126,6 +127,11 @@ const PATHS: Record<IconName, React.ReactNode> = {
     <>
       <rect x="3" y="4" width="18" height="16" rx="2" />
       <path d="M9 4v16" />
+    </>
+  ),
+  menu: (
+    <>
+      <path d="M4 6h16M4 12h16M4 18h16" />
     </>
   ),
   "log-out": (

@@ -58,6 +58,7 @@ async function ProdukContent({ searchParams }: { searchParams: SearchParams }) {
       />
 
       <div className="mt-3 rounded-md border border-border bg-surface">
+        <div className="overflow-x-auto">
         <table className="w-full border-collapse text-sm">
           <caption className="sr-only">Daftar produk</caption>
           <thead className="sticky top-0 z-10 bg-surface-2">
@@ -173,6 +174,7 @@ async function ProdukContent({ searchParams }: { searchParams: SearchParams }) {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       {total > 0 ? (

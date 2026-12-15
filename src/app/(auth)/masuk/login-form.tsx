@@ -5,7 +5,6 @@ import { login } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Keypad } from "@/components/ui/keypad";
 
 /** Throttle window in lib/auth is 5 minutes; used for the local countdown label. */
 const RETRY_SECONDS = 300;
@@ -17,11 +16,13 @@ function mmss(total: number) {
 }
 
 export function LoginForm({ shopName, next }: { shopName: string; next: string }) {
-  const [pin, setPin] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(0);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (secondsLeft <= 0) return;
@@ -33,24 +34,29 @@ export function LoginForm({ shopName, next }: { shopName: string; next: string }
     e?.preventDefault();
     if (pending || secondsLeft > 0) return;
 
-    const value = pin.trim();
-    if (!/^\d{4,6}$/.test(value)) {
-      setError("PIN terdiri dari 4–6 angka.");
-      inputRef.current?.focus();
+    const mail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setError("Email tidak valid.");
+      emailRef.current?.focus();
+      return;
+    }
+    if (password.length < 6) {
+      setError("Kata sandi minimal 6 karakter.");
+      passwordRef.current?.focus();
       return;
     }
 
     setPending(true);
     setError(null);
     // `next` rides along so the action can land the operator on the requested page.
-    const payload = { pin: value, next };
+    const payload = { email: mail, password, next };
     try {
       const result = await login(payload);
       if (!result.ok) {
-        if (result.code === "PIN_THROTTLED") setSecondsLeft(RETRY_SECONDS);
+        if (result.code === "LOGIN_THROTTLED") setSecondsLeft(RETRY_SECONDS);
         setError(result.error);
-        setPin("");
-        inputRef.current?.focus();
+        setPassword("");
+        passwordRef.current?.focus();
       }
     } finally {
       setPending(false);
@@ -68,26 +74,36 @@ export function LoginForm({ shopName, next }: { shopName: string; next: string }
         </header>
 
         <form onSubmit={submit} className="flex flex-col gap-3" noValidate>
+          <Field label="Email" htmlFor="email" error={error ?? undefined}>
+            <Input
+              id="email"
+              ref={emailRef}
+              type="email"
+              size={40}
+              autoFocus
+              autoComplete="email"
+              inputMode="email"
+              maxLength={120}
+              disabled={pending || locked}
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+            />
+          </Field>
           <Field
-            label="PIN"
-            htmlFor="pin"
-            error={error ?? undefined}
+            label="Kata sandi"
+            htmlFor="password"
             hint={locked ? `Coba lagi dalam ${mmss(secondsLeft)}` : undefined}
           >
             <Input
-              id="pin"
-              ref={inputRef}
+              id="password"
+              ref={passwordRef}
               type="password"
               size={40}
-              autoFocus
               autoComplete="current-password"
-              inputMode="numeric"
-              pattern="[0-9]*"
-              maxLength={6}
+              maxLength={72}
               disabled={pending || locked}
-              value={pin}
-              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
-              className="text-lg tracking-[0.4em]"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
             />
           </Field>
 
@@ -102,17 +118,6 @@ export function LoginForm({ shopName, next }: { shopName: string; next: string }
             {locked ? `Tunggu ${mmss(secondsLeft)}` : "Masuk"}
           </Button>
         </form>
-
-        {/* Touch only: keyboard users get Enter (design §6.1). */}
-        <div className="[@media(pointer:fine)]:hidden">
-          <Keypad
-            onDigit={(d) => setPin((p) => (p.length < 6 ? p + d : p))}
-            onBackspace={() => setPin((p) => p.slice(0, -1))}
-            onClear={() => setPin("")}
-            onEnter={() => void submit()}
-            disabled={pending || locked}
-          />
-        </div>
       </div>
     </section>
   );

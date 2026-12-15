@@ -46,6 +46,8 @@ function subscribe(onChange: () => void) {
 }
 
 function getSnapshot(): boolean {
+  // Below lg the sidebar is a drawer and always shows full labels.
+  if (window.innerWidth < 1024) return false;
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (stored === "collapsed") return true;
   if (stored === "expanded") return false;
@@ -61,10 +63,14 @@ export function Sidebar({
   shopName,
   role,
   badges = {},
+  mobileOpen = false,
+  onClose,
 }: {
   shopName: string;
   role: Role;
   badges?: ShellBadges;
+  mobileOpen?: boolean;
+  onClose?: () => void;
 }) {
   const activePath = usePathname();
   const collapsed = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
@@ -80,8 +86,9 @@ export function Sidebar({
   return (
     <aside
       className={cn(
-        "flex h-dvh shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-[120ms] ease-out",
-        collapsed ? "w-[var(--rail-w)]" : "w-[var(--sidebar-w)]",
+        "fixed inset-y-0 left-0 z-40 flex h-dvh shrink-0 flex-col border-r border-border bg-surface transition-[transform,width] duration-150 ease-out lg:static lg:translate-x-0",
+        mobileOpen ? "translate-x-0" : "-translate-x-full",
+        collapsed ? "w-[var(--sidebar-w)] lg:w-[var(--rail-w)]" : "w-[var(--sidebar-w)]",
       )}
     >
       <div className={cn("flex shrink-0 items-center gap-3 py-5", collapsed ? "justify-center px-2" : "px-4")}>
@@ -99,7 +106,7 @@ export function Sidebar({
         )}
       </div>
 
-      <nav aria-label="Navigasi utama" className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
+      <nav aria-label="Navigasi utama" onClick={onClose} className="min-h-0 flex-1 overflow-y-auto px-3 pb-2">
         <ul className="flex flex-col gap-0.5">
           {items.map((item) => (
             <NavItem
@@ -121,13 +128,15 @@ export function Sidebar({
           collapsed ? "justify-center px-2" : "justify-between px-4",
         )}
       >
-        <IconButton
-          icon="panel-left"
-          label={collapsed ? "Lebarkan sidebar" : "Sempitkan sidebar"}
-          aria-expanded={!collapsed}
-          onClick={toggle}
-        />
-        {collapsed ? null : <span className="text-2xs text-ink-subtle">v0.2.0</span>}
+        <span className="hidden lg:inline-flex">
+          <IconButton
+            icon="panel-left"
+            label={collapsed ? "Lebarkan sidebar" : "Sempitkan sidebar"}
+            aria-expanded={!collapsed}
+            onClick={toggle}
+          />
+        </span>
+        {collapsed ? null : <span className="text-2xs text-ink-subtle">v0.3.0</span>}
       </div>
     </aside>
   );

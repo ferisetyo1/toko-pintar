@@ -1,40 +1,55 @@
 'use server'
 
-// Auth actions: the only two unauthenticated writes, plus the PIN change.
-// Login is a PIN lookup through the HMAC index, then scrypt to prove it
-// (ADR 0005). The throttle stays before the hash so a wrong PIN costs the same
-// as an unknown one.
+// Auth actions: the only two unauthenticated writes, plus the password change.
+// Login looks the active row up by email, then scrypt proves the password.
+// The throttle stays before the hash so a wrong password costs the same as an
+// unknown email.
 import { headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import {
   endSession,
-  hashPin,
+  hashPassword,
   requireSession,
   startSession,
   throttleCheck,
   throttleClear,
   throttleFail,
   throttleKey,
-  verifyPin,
+  verifyPassword,
 } from '@/lib/auth'
 import { AppError, dbError } from '@/lib/db'
 import type { Role } from '@/lib/roles'
 import {
-  changeOwnPin,
-  findUserByPinIndex,
-  findUsersWithoutPinIndex,
+  changeOwnPassword,
+  findUserByEmail,
   getSessionUser,
   noteLogin,
-  pinHashOf,
-  pinIndexOf,
+  passwordHashOf,
 } from '@/lib/users'
-import { fieldsOf, pin as parsePin, type ActionResult } from '@/lib/validate'
+import {
+  email as parseEmail,
+  fieldsOf,
+  password as parsePassword,
+  type ActionResult,
+} from '@/lib/validate'
 
 export type { ActionResult } from '@/lib/validate'
 
-export async function login(input: { pin: string; next?: string }): Promise<ActionResult<null>> {
-  const parsed = parsePin(input?.pin, 'pin')
-  if (!parsed.ok) return { ok: false, error: 'PIN tidak valid.', code: 'VALIDASI', fieldErrors: parsed.fields }
+export async function login(input: {
+  email: string
+  password: string
+  next?: string
+}): Promise<ActionResult<null>> {
+  const parsedEmail = parseEmail(input?.email, 'email')
+  const parsedPassword = parsePassword(input?.password, 'password')
+  if (!parsedEmail.ok || !parsedPassword.ok) {
+    return {
+      ok: false,
+      error: 'Periksa email dan kata sandi.',
+      code: 'VALIDASI',
+      fieldErrors: fieldsOf(parsedEmail, parsedPassword),
+    }
+  }
 
   const key = throttleKey({ headers: (await headers()) as unknown as Headers })
   const gate = throttleCheck(key)
@@ -42,42 +57,37 @@ export async function login(input: { pin: string; next?: string }): Promise<Acti
     return {
       ok: false,
       error: `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(gate.retryAfterSec / 60)} menit.`,
-      code: 'PIN_THROTTLED',
+      code: 'LOGIN_THROTTLED',
     }
   }
 
-  let uid: string | null = null
-  const index = pinIndexOf(parsed.value)
-
+  let target: string
   try {
-    const found = await findUserByPinIndex(index)
-    let backfill = false
-    if (found && (await verifyPin(parsed.value, found.pinHash))) {
+    let uid: string | null = null
+    const found = await findUserByEmail(parsedEmail.value)
+    if (found && (await verifyPassword(parsedPassword.value, found.passwordHash))) {
       uid = found.id
-    } else if (!found) {
-      // Rows migrated from 0.1.0 have no index yet (scrypt cannot be reversed).
-      // One scan on first login writes it, and the next login is an index hit.
-      for (const legacy of await findUsersWithoutPinIndex()) {
-        if (await verifyPin(parsed.value, legacy.pinHash)) {
-          uid = legacy.id
-          backfill = true
-          break
-        }
-      }
     }
     if (!uid) {
       throttleFail(key)
-      return { ok: false, error: 'PIN salah.', code: 'PIN_SALAH', fieldErrors: { pin: 'PIN salah.' } }
+      return {
+        ok: false,
+        error: 'Email atau kata sandi salah.',
+        code: 'LOGIN_SALAH',
+        fieldErrors: { password: 'Email atau kata sandi salah.' },
+      }
     }
     throttleClear(key)
-    await noteLogin(uid, backfill ? index : undefined)
+    await noteLogin(uid)
     await startSession(uid)
     const user = await getSessionUser(uid)
-    redirect(safeNext(input?.next, user?.role ?? 'kasir'))
+    target = safeNext(input?.next, user?.role ?? 'kasir')
   } catch (e) {
     const err = dbError(e)
     return { ok: false, error: err.message, code: err.code }
   }
+  // Outside the try: `redirect` throws NEXT_REDIRECT, which is control flow, not an error.
+  redirect(target)
 }
 
 /** Only an in-shop absolute path; anything else lands on the role's home. */
@@ -94,19 +104,19 @@ export async function logout(): Promise<ActionResult<null>> {
   redirect('/masuk')
 }
 
-export async function changePin(input: {
-  pinLama: string
-  pinBaru: string
-  pinUlang: string
+export async function changePassword(input: {
+  passwordLama: string
+  passwordBaru: string
+  passwordUlang: string
 }): Promise<ActionResult<null>> {
   const user = await requireSession()
-  const lama = parsePin(input?.pinLama, 'pinLama')
-  const baru = parsePin(input?.pinBaru, 'pinBaru')
-  const ulang = parsePin(input?.pinUlang, 'pinUlang')
+  const lama = parsePassword(input?.passwordLama, 'passwordLama')
+  const baru = parsePassword(input?.passwordBaru, 'passwordBaru')
+  const ulang = parsePassword(input?.passwordUlang, 'passwordUlang')
   if (!lama.ok || !baru.ok || !ulang.ok) {
     return {
       ok: false,
-      error: 'Periksa PIN yang diisi.',
+      error: 'Periksa kata sandi yang diisi.',
       code: 'VALIDASI',
       fieldErrors: fieldsOf(lama, baru, ulang),
     }
@@ -114,18 +124,23 @@ export async function changePin(input: {
   if (baru.value !== ulang.value) {
     return {
       ok: false,
-      error: 'PIN baru dan ulangi PIN tidak sama.',
+      error: 'Kata sandi baru dan ulangi kata sandi tidak sama.',
       code: 'VALIDASI',
-      fieldErrors: { pinUlang: 'PIN tidak sama.' },
+      fieldErrors: { passwordUlang: 'Kata sandi tidak sama.' },
     }
   }
 
   try {
-    const stored = await pinHashOf(user.uid)
-    if (!stored || !(await verifyPin(lama.value, stored))) {
-      return { ok: false, error: 'PIN lama salah.', code: 'PIN_SALAH', fieldErrors: { pinLama: 'PIN salah.' } }
+    const stored = await passwordHashOf(user.uid)
+    if (!stored || !(await verifyPassword(lama.value, stored))) {
+      return {
+        ok: false,
+        error: 'Kata sandi lama salah.',
+        code: 'LOGIN_SALAH',
+        fieldErrors: { passwordLama: 'Kata sandi salah.' },
+      }
     }
-    await changeOwnPin(user.uid, await hashPin(baru.value), pinIndexOf(baru.value))
+    await changeOwnPassword(user.uid, await hashPassword(baru.value))
     return { ok: true, data: null }
   } catch (e) {
     if (e instanceof AppError) return { ok: false, error: e.message, code: e.code }

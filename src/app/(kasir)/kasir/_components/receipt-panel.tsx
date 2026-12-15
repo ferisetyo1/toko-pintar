@@ -47,7 +47,7 @@ export function ReceiptPanel({ sale, member, settings, onNew }: ReceiptPanelProp
   return (
     <section
       aria-label="Struk transaksi"
-      className="flex min-h-0 min-w-0 flex-col border-l border-border bg-surface"
+      className="flex max-h-[45dvh] min-h-0 min-w-0 flex-col border-t border-border bg-surface lg:max-h-none lg:border-t-0 lg:border-l"
     >
       <header className="flex shrink-0 items-center gap-1.5 border-b border-border-subtle px-3 py-2 text-success-ink">
         <Icon name="check" size={14} />

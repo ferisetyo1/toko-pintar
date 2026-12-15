@@ -29,6 +29,7 @@ export function MemberTable({ rows, filtered }: { rows: MemberTableItem[]; filte
   const router = useRouter();
 
   return (
+    <div className="overflow-x-auto">
     <table className="w-full border-collapse text-sm">
       <caption className="sr-only">Daftar member</caption>
       <thead className="sticky top-0 z-10 bg-surface-2">
@@ -103,6 +104,7 @@ export function MemberTable({ rows, filtered }: { rows: MemberTableItem[]; filte
         )}
       </tbody>
     </table>
+    </div>
   );
 }
 

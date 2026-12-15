@@ -1,8 +1,8 @@
 'use server'
 
-// Settings actions: one row (`id = 'toko'`), one write. PIN crypto stays in
-// lib/auth (ticket 01); this file re-checks the session, shapes the input and
-// revalidates. `changePin` is reused, never re-implemented.
+// Settings actions: one row (`id = 'toko'`), one write. Password crypto stays
+// in lib/auth; this file re-checks the session, shapes the input and
+// revalidates. `changePassword` is reused, never re-implemented.
 import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import {
@@ -23,7 +23,7 @@ import {
   type ActionResult,
   type Parsed,
 } from '@/lib/validate'
-import { changePin } from './auth'
+import { changePassword } from './auth'
 
 export type { ActionResult } from '@/lib/validate'
 
@@ -114,34 +114,34 @@ export async function saveSettings(input: {
 }
 
 /**
- * PIN change with revalidation, plus the throttle `changePin` does not carry.
- * Failure counting is per IP and separate from login's window.
+ * Password change with revalidation, plus the throttle `changePassword` does
+ * not carry. Failure counting is per IP and separate from login's window.
  */
-export async function updatePin(input: {
-  pinLama: string
-  pinBaru: string
-  pinUlang: string
+export async function updatePassword(input: {
+  passwordLama: string
+  passwordBaru: string
+  passwordUlang: string
 }): Promise<ActionResult<null>> {
   await requireSession()
 
-  const key = `ubah-pin:${throttleKey({ headers: (await headers()) as unknown as Headers })}`
+  const key = `ubah-sandi:${throttleKey({ headers: (await headers()) as unknown as Headers })}`
   const gate = throttleCheck(key)
   if (!gate.ok) {
     return {
       ok: false,
       error: `Terlalu banyak percobaan. Coba lagi dalam ${Math.ceil(gate.retryAfterSec / 60)} menit.`,
-      code: 'PIN_THROTTLED',
+      code: 'LOGIN_THROTTLED',
     }
   }
 
-  const result = await changePin(input)
+  const result = await changePassword(input)
   if (result.ok) {
     throttleClear(key)
     revalidatePath('/pengaturan')
     revalidatePath('/')
     revalidatePath('/kas')
     revalidatePath('/masuk')
-  } else if (result.code === 'PIN_SALAH') {
+  } else if (result.code === 'LOGIN_SALAH') {
     throttleFail(key)
   }
   return result

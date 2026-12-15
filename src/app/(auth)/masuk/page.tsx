@@ -14,7 +14,7 @@ export default async function MasukPage({
   const raw = typeof params.next === "string" ? params.next : "/";
   const next = raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
 
-  // Setup creates a session, so an installed shop never sees the PIN card twice.
+  // Setup creates a session, so an installed shop never sees the login card twice.
   const session = await getSession();
   if (session) redirect(next);
 

@@ -10,7 +10,6 @@ export interface Settings {
   alamat: string
   telepon: string
   kasirNama: string
-  pinHash: string
   ppnAktif: boolean
   ppnPersen: number
   strukFooter: string
@@ -40,7 +39,6 @@ interface SettingsRow {
   alamat: string
   telepon: string
   kasir_nama: string
-  pin_hash: string
   ppn_aktif: boolean
   ppn_persen: number
   struk_footer: string
@@ -57,7 +55,6 @@ function toSettings(row: SettingsRow): Settings {
     alamat: row.alamat,
     telepon: row.telepon,
     kasirNama: row.kasir_nama,
-    pinHash: row.pin_hash,
     ppnAktif: row.ppn_aktif,
     ppnPersen: row.ppn_persen,
     strukFooter: row.struk_footer,
@@ -93,17 +90,18 @@ export async function needsSetup(): Promise<boolean> {
 export async function setupShop(i: {
   namaToko: string
   kasirNama: string
-  pinHash: string
+  email: string
+  passwordHash: string
 }): Promise<string> {
   const [rows, owners] = await runBatch([
     sql`insert into app_settings (id, nama_toko, kasir_nama, pin_hash)
-        select 'toko', ${i.namaToko}, ${i.kasirNama}, ${i.pinHash}
+        select 'toko', ${i.namaToko}, ${i.kasirNama}, ${i.passwordHash}
         where not exists (select 1 from app_settings)
         returning id`,
-    // The first owner is the shop PIN (ADR 0005). Same batch: a shop row
+    // The first owner is the shop credential. Same batch: a shop row
     // without an owner would be a locked door.
-    sql`insert into users (id, nama, role, pin_hash, pin_index)
-        select gen_random_uuid()::text, ${i.kasirNama}, 'pemilik', ${i.pinHash}, null
+    sql`insert into users (id, nama, role, email, password_hash)
+        select gen_random_uuid()::text, ${i.kasirNama}, 'pemilik', ${i.email.toLowerCase()}, ${i.passwordHash}
         where exists (select 1 from app_settings)
           and not exists (select 1 from users)
         returning id`,
@@ -132,11 +130,5 @@ export async function saveSettings(i: SettingsInput): Promise<Settings> {
   ])
   if (rows.length === 0) throw new AppError('SETUP_DITUTUP')
   return toSettings(rows[0] as unknown as SettingsRow)
-}
-
-export async function updatePinHash(hash: string): Promise<void> {
-  await runBatch([
-    sql`update app_settings set pin_hash = ${hash}, updated_at = now() where id = 'toko'`,
-  ])
 }
 

@@ -12,11 +12,11 @@ POS + pembukuan untuk warung: kasir cepat, stok yang bisa diaudit, kas laci yang
 - **Kasbon** — piutang pelanggan, cicilan, jatuh tempo, hapus tagih.
 - **Member** — direktori pelanggan dengan kunjungan, total belanja, dan transaksi terakhir.
 - **Laporan** — omzet, HPP, laba, top produk, split metode bayar, piutang dihapuskan, saldo kas.
-- **Pengaturan** — identitas toko, PIN, lebar struk, footer struk, PPN, izin stok minus.
+- **Pengaturan** — identitas toko, akun (email & kata sandi), lebar struk, footer struk, PPN, izin stok minus.
 
 ## Stack
 
-Next.js 16.5 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Neon Postgres lewat `@neondatabase/serverless` (SQL langsung, tanpa ORM) · auth PIN + cookie HMAC.
+Next.js 16.5 (App Router) · React 19 · TypeScript · Tailwind CSS 4 · Neon Postgres lewat `@neondatabase/serverless` (SQL langsung, tanpa ORM) · auth email + kata sandi (scrypt) + cookie HMAC.
 
 ## Menjalankan lokal
 
@@ -27,13 +27,13 @@ npm run db:setup -- --seed        # skema + data contoh 30 hari
 npm run dev
 ```
 
-Buka `http://localhost:3000` → `/setup` untuk membuat toko dan PIN pertama.
+Buka `http://localhost:3000` → `/setup` untuk membuat toko, email, dan kata sandi pemilik.
 
 ### Peran
 
-Login tetap **PIN saja**: sistem mencari pengguna aktif yang PIN-nya cocok, jadi
-tidak ada username yang harus dihafal di meja kasir. Satu PIN hanya boleh dipakai
-satu pengguna aktif.
+Login memakai **email + kata sandi**. Setiap pengguna aktif punya email unik
+(tidak peka huruf besar/kecil) dan kata sandi yang di-hash dengan scrypt. Tidak
+ada PIN bersama; staf masuk dengan akunnya masing-masing.
 
 | Area | pemilik | admin | kasir |
 | --- | :---: | :---: | :---: |
@@ -41,12 +41,13 @@ satu pengguna aktif.
 | Kasbon, member | ✓ | ✓ | ✓ |
 | Dashboard, void, tulis produk, kulakan/opname, kas, laporan | ✓ | ✓ | — |
 | Pengaturan toko/struk, kelola pengguna | ✓ | — | — |
-| Ganti PIN sendiri (`/pengaturan?tab=akun`) | ✓ | ✓ | ✓ |
+| Ganti kata sandi sendiri (`/pengaturan?tab=akun`) | ✓ | ✓ | ✓ |
 
-Pemilik mengelola pengguna di `/pengaturan?tab=pengguna`: tambah, ubah nama/peran,
-reset PIN, arsipkan. Minimal satu pemilik aktif harus ada, dan pemilik tidak bisa
-mengarsipkan akunnya sendiri. Instalasi 0.1.0 otomatis mendapat satu pengguna
-`pemilik` dengan PIN lamanya saat `npm run db:setup` dijalankan.
+Pemilik mengelola pengguna di `/pengaturan?tab=pengguna`: tambah, ubah nama/email/peran,
+reset kata sandi, arsipkan. Minimal satu pemilik aktif harus ada, dan pemilik tidak bisa
+mengarsipkan akunnya sendiri. Instalasi 0.1.0/0.2.0 yang dimigrasi lewat `npm run db:setup`
+mendapat email sementara `<nama>@toko.local` (pemilik lama: `pemilik@toko.local`) dengan
+kata sandi = PIN lamanya; ubah di Pengaturan → Akun.
 
 ### Environment
 

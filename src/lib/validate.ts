@@ -79,8 +79,19 @@ export function tanggal(v: unknown, field: string): Parsed<string> {
   return { ok: true, value: v }
 }
 
-export function pin(v: unknown, field: string): Parsed<string> {
-  if (typeof v !== 'string' || !/^\d{4,6}$/.test(v)) return gagal(field, 'PIN harus 4–6 angka.')
+export function email(v: unknown, field: string): Parsed<string> {
+  if (typeof v !== 'string') return gagal(field, 'Email wajib diisi.')
+  const value = v.trim().toLowerCase()
+  if (value.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+    return gagal(field, 'Email tidak valid.')
+  }
+  return { ok: true, value }
+}
+
+export function password(v: unknown, field: string): Parsed<string> {
+  if (typeof v !== 'string' || v.length < 6 || v.length > 72) {
+    return gagal(field, 'Kata sandi harus 6–72 karakter.')
+  }
   return { ok: true, value: v }
 }
 

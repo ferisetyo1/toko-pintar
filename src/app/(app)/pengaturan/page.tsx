@@ -29,7 +29,7 @@ export default async function PengaturanPage({
   const user = await requireSession()
   const sp = await searchParams
   const requested = typeof sp.tab === 'string' ? sp.tab : null
-  // Everyone keeps the Akun tab (own PIN); every other tab is owner-only.
+  // Everyone keeps the Akun tab (own password); every other tab is owner-only.
   if (user.role !== 'pemilik' && requested !== 'akun') redirect('/')
 
   const settings = await getSettings()

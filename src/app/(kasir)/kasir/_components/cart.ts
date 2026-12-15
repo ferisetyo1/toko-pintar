@@ -13,7 +13,7 @@ export interface GridProduct {
   kategoriId: string | null
 }
 
-/** The serializable settings slice the register needs (never the PIN hash). */
+/** The serializable settings slice the register needs (never credentials). */
 export interface KasirSettings {
   namaToko: string
   alamat: string

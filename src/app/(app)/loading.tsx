@@ -12,14 +12,14 @@ export default function DashboardLoading() {
     <div className="flex flex-col gap-3">
       <PageHeader title="Dashboard" />
 
-      <div className="grid grid-cols-4 gap-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <Skeleton variant="stat" />
         <Skeleton variant="stat" />
         <Skeleton variant="stat" />
         <Skeleton variant="stat" />
       </div>
 
-      <div className="grid grid-cols-[minmax(0,1fr)_360px] items-start gap-3">
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-[minmax(0,1fr)_360px]">
         <Card title="Omzet 7 hari" padded={16}>
           <Skeleton variant="chart" />
         </Card>

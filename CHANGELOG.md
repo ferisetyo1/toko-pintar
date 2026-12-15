@@ -3,6 +3,35 @@
 Format: [Keep a Changelog](https://keepachangelog.com/id/1.1.0/). Versi mengikuti
 `package.json`; tanggal memakai zona bisnis Asia/Jakarta.
 
+## [0.3.0] — 2026-12-15
+
+Login email + kata sandi dan tampilan responsif di HP.
+
+### Ditambahkan
+
+- **Login email + kata sandi** — pengguna aktif punya `email` unik dan
+  `password_hash` scrypt; layar masuk tidak lagi memakai keypad PIN (ADR 0006).
+- **Kelola pengguna dengan email** — tambah/ubah pengguna memuat email; reset
+  PIN menjadi reset kata sandi; pemilik bisa mengganti email di Pengaturan.
+- **Ubah kata sandi sendiri** — `/pengaturan?tab=akun` meminta kata sandi lama.
+- **Responsif mobile** — sidebar menjadi drawer dengan tombol menu di top bar
+  (≥1024px tetap seperti semula), konten memakai gutter 16px, grid dashboard,
+  laporan, pengaturan, produk, dan kasir menumpuk/scroll horizontal tanpa
+  memotong halaman.
+
+### Diubah
+
+- Migrasi idempoten `db/schema.sql`: hash PIN lama menjadi kata sandi, email
+  sementara `<nama>@toko.local` diisi untuk baris lama (`pemilik@toko.local`
+  untuk pemilik lama); `pin_hash`/`pin_index` dihapus dari `users`.
+- `db:verify` memeriksa email ganda, bukan `pin_index` ganda.
+- `src/lib/pin.ts` → `src/lib/password.ts`; keypad PIN dihapus.
+
+### Catatan
+
+- Setelah migrasi, kata sandi pemilik lama adalah PIN lamanya. Ganti email dan
+  kata sandi di Pengaturan → Akun.
+
 ## [0.2.0] — 2026-12-15
 
 Peran pengguna dan penyegaran tampilan.
